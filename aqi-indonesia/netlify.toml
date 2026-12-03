@@ -1,0 +1,17 @@
+# Static deploy: builds the site/ folder from live data, then publishes it.
+[build]
+  publish = "site"
+  command = "pip install -r requirements.txt && python tools/build_static.py"
+
+[build.environment]
+  PYTHON_VERSION = "3.12"
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=300"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=60, must-revalidate"

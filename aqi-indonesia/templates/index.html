@@ -1,0 +1,2650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nafas DIY — Air Quality Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+  :root{
+    /* palette lifted from the reference boards: deep green, mint, amber, teal */
+    --bg:#eff2ef; --surface:#ffffff; --surface-2:#f7f9f7; --surface-3:#f2f5f2;
+    --ink:#0e1f17; --ink-2:#36473e; --muted:#7b8a82; --faint:#a7b3ac;
+    --line:#e6ece7; --line-2:#dfe7e1;
+    --deep:#0b5d2e; --deep-2:#094a25; --green:#118a4b; --mint:#c6ebd6;
+    --bright:#06d681; --amber:#ffb43c; --amber-soft:#fff2da; --teal:#075b67;
+    --r-lg:22px; --r-md:16px; --r-sm:11px;
+    --shadow:0 1px 2px rgba(14,31,23,.04), 0 14px 30px -22px rgba(14,31,23,.28);
+    --shadow-lift:0 2px 4px rgba(14,31,23,.05), 0 22px 40px -24px rgba(14,31,23,.34);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01";
+  }
+  button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  input{font-family:inherit}
+  .num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+
+  /* ============================ shell ============================ */
+  .shell{display:flex;gap:18px;padding:18px;max-width:1560px;margin:0 auto;align-items:flex-start}
+
+  /* ---------- sidebar ---------- */
+  .side{
+    width:222px;flex:0 0 222px;background:var(--surface);border-radius:var(--r-lg);
+    box-shadow:var(--shadow);padding:22px 16px;display:flex;flex-direction:column;gap:26px;
+    position:sticky;top:18px;align-self:flex-start;
+  }
+  .logo{display:flex;align-items:center;gap:10px;padding:0 6px}
+  .logo-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(150deg,var(--bright),var(--green));display:grid;place-items:center}
+  .logo-mark svg{width:19px;height:19px}
+  .logo-txt{font-size:17px;font-weight:800;letter-spacing:-.03em}
+  .logo-txt small{display:block;font-size:9.5px;font-weight:600;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin-top:1px}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav-label{font-size:9.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--faint);padding:0 8px 8px}
+  .nav a{
+    display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:var(--r-sm);
+    font-size:12.5px;font-weight:600;color:var(--ink-2);text-decoration:none;transition:background .15s,color .15s;
+  }
+  .nav a:hover{background:var(--surface-3)}
+  .nav a.on{background:var(--mint);color:var(--deep-2)}
+  .nav a svg{width:15px;height:15px;flex:0 0 auto;opacity:.75}
+  .nav a.on svg{opacity:1}
+  .side-foot{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .advisory{
+    background:linear-gradient(160deg,var(--deep) 0%,var(--deep-2) 100%);
+    border-radius:var(--r-md);padding:15px 15px 13px;color:#eaf6ee;position:relative;overflow:hidden;
+  }
+  .advisory::after{content:'';position:absolute;right:-28px;bottom:-40px;width:110px;height:110px;
+    border-radius:50%;background:rgba(6,214,129,.16);pointer-events:none}
+  .advisory .k{font-size:9px;letter-spacing:.13em;text-transform:uppercase;opacity:.6;font-weight:700}
+  .advisory .v{font-size:13px;font-weight:700;margin-top:7px;line-height:1.35;position:relative}
+  .advisory .s{font-size:10.5px;opacity:.62;margin-top:6px;line-height:1.45}
+  .side-meta{font-size:9.5px;color:var(--faint);text-align:center;line-height:1.5;letter-spacing:.01em}
+
+  /* ---------- main ---------- */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+
+  /* ---------- hero banner ---------- */
+  .hero{
+    background:
+      radial-gradient(220px 220px at 88% -30%, rgba(6,214,129,.22), transparent 70%),
+      linear-gradient(105deg,var(--deep) 0%,#0d6b35 58%,#128a48 100%);
+    border-radius:var(--r-lg);padding:20px 24px;color:#fff;display:flex;
+    align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+    box-shadow:0 1px 2px rgba(9,74,37,.2), 0 20px 34px -26px rgba(9,74,37,.7);
+    position:relative;overflow:visible;   /* must NOT clip the search dropdown */
+  }
+  .hero-l{position:relative}
+  .hero .eyebrow{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.68;font-weight:700}
+  .hero h1{margin:6px 0 0;font-size:25px;letter-spacing:-.035em;font-weight:800;line-height:1.12}
+  .hero .sub{font-size:12px;opacity:.78;margin-top:6px;font-weight:500}
+  .hero-r{position:relative;
+display:flex;align-items:center;gap:9px;flex-wrap:wrap;position:relative}
+  .search{
+    display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:9px 14px;min-width:230px;
+    transition:background .15s,border-color .15s;
+  }
+  .search:focus-within{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.42)}
+  .search svg{width:14px;height:14px;opacity:.8;flex:0 0 auto}
+  .search input{background:none;border:0;outline:0;color:#fff;font-size:12.5px;font-weight:500;width:100%}
+  /* Chromium adds its own clear button to type=search — hide it, we draw one */
+  .search input::-webkit-search-cancel-button,
+  .search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+  .search input::placeholder{color:rgba(255,255,255,.62)}
+  .icon-btn{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.2);display:grid;place-items:center;transition:background .15s,transform .15s}
+  .icon-btn:hover{background:rgba(255,255,255,.24)}
+  .icon-btn:active{transform:scale(.95)}
+  .icon-btn svg{width:16px;height:16px}
+  .icon-btn.spin svg{animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .live{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);
+    border-radius:999px;padding:9px 13px;font-size:11.5px;font-weight:600}
+  .live i{width:6px;height:6px;border-radius:50%;background:var(--bright);box-shadow:0 0 0 3px rgba(6,214,129,.28);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ---------- cards ---------- */
+  .card{background:var(--surface);border-radius:var(--r-lg);padding:19px 21px;box-shadow:var(--shadow)}
+  .card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+  .card-t{font-size:13px;font-weight:700;letter-spacing:-.01em}
+  .card-s{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .pill-btn{font-size:11px;font-weight:600;padding:6px 11px;border-radius:999px;color:var(--muted);transition:all .15s}
+  .pill-btn:hover{background:var(--surface-3);color:var(--ink-2)}
+  .seg{display:inline-flex;background:var(--surface-3);border-radius:999px;padding:3px;gap:2px}
+  .seg button{font-size:11px;font-weight:600;padding:6px 12px;border-radius:999px;color:var(--muted);transition:all .18s}
+  .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(14,31,23,.12)}
+  .seg.dark button.on{background:var(--deep);color:#fff;box-shadow:none}
+
+  /* ---------- top grid ---------- */
+  .top{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:16px;align-items:start}
+  @media(max-width:1180px){.top{grid-template-columns:1fr}}
+
+  /* map */
+  .map-wrap{position:relative;margin-top:14px;border-radius:var(--r-md);overflow:hidden;
+    background:linear-gradient(170deg,#f4f8f5 0%,#eef4f0 100%)}
+  #map{width:100%;height:auto;max-height:560px;display:block;overflow:hidden}
+  #map .ctx{fill:#f1f4f2;stroke:#e3e9e5;stroke-width:.9}
+  /* ---- campus view: real footprints, not coloured districts -------------
+     Four layers, back to front: desa wash, roads, buildings, campus outline.
+     The village lines are the ONLY internal boundaries drawn -- faculties get
+     none, because UGM is one continuous campus. */
+  #map .desa{fill:#075B67;opacity:.035;stroke:none;pointer-events:none}
+  #map .road-minor{fill:none;stroke:#ffffff;stroke-width:2.1;stroke-linecap:round;
+    stroke-linejoin:round;pointer-events:none}
+  #map .road-major{fill:none;stroke:#f3d79b;stroke-width:4.4;stroke-linecap:round;
+    stroke-linejoin:round;pointer-events:none}
+  #map .bldg{fill:#b9c8c0;stroke:#ffffff;stroke-width:.6;stroke-linejoin:round;
+    pointer-events:none}
+  /* the UGM boundary: the edge of a place, not a district */
+  #map .campus-glow{fill:#fdfefe;opacity:.55;pointer-events:none}
+  #map .campus-area{fill:none;stroke:#075B67;stroke-width:3;
+    stroke-linejoin:round;pointer-events:none}
+  /* village dividers -- dashed, quieter than the campus edge, but present */
+  #map .desa-line{fill:none;stroke:#075B67;stroke-width:1.7;stroke-dasharray:9 7;
+    opacity:.55;stroke-linejoin:round;pointer-events:none}
+  #map .desa-name{font-size:11.5px;font-weight:700;letter-spacing:.14em;
+    fill:#075B67;opacity:.62;pointer-events:none;font-family:inherit;
+    paint-order:stroke;stroke:#f4f8f5;stroke-width:3px;stroke-linejoin:round}
+  /* nodes are the only direct measurements here, so they carry the reading */
+  #map .node{cursor:pointer}
+  #map .node text{font-weight:800;fill:#06231a;stroke:none;
+    pointer-events:none;font-family:inherit}
+  #map .node .halo{transition:r .18s}
+  #map .node:hover .halo{opacity:.28}
+  #map .node.sel circle:nth-child(2){stroke:#06231a;stroke-width:4}
+  #map .node.stale circle:nth-child(2){opacity:.4}
+  #map .node.stale text{fill:#5c6b64}
+  #map .dist{stroke:#ffffff;stroke-width:1.2;stroke-linejoin:round;cursor:pointer;
+    transition:fill .25s ease,stroke .15s ease,stroke-width .15s ease}
+  #map .dist:hover{stroke:#0e1f17;stroke-width:1.7}
+  #map .dist.sel{stroke:#0e1f17;stroke-width:2.6}
+  #map .kab-line{fill:none;stroke:rgba(255,255,255,.85);stroke-width:1.6;pointer-events:none}
+  #map .hit{fill:transparent;cursor:pointer}
+  #map .pin{pointer-events:none}
+  #map .pin circle{fill:#fff;stroke:#0e1f17;stroke-width:1.4}
+  #map .pin text{font-size:9px;font-weight:800;fill:#0e1f17;paint-order:stroke;stroke:#fff;stroke-width:2.4px}
+  .campus-reset{position:absolute;left:12px;bottom:12px;z-index:3;background:#fff;
+    border:1px solid #d7e3dc;border-radius:999px;padding:7px 14px;font:inherit;
+    font-size:11.5px;font-weight:700;color:var(--deep-2);cursor:pointer;
+    box-shadow:0 2px 10px rgba(6,35,26,.10)}
+  .campus-reset:hover{border-color:var(--deep-2)}
+  .map-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+  .map-legend span{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;
+    color:var(--ink-2);background:var(--surface-3);border-radius:999px;padding:5px 10px}
+  .map-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .map-tip{position:absolute;pointer-events:none;background:rgba(14,31,23,.94);color:#fff;
+    padding:9px 12px;border-radius:10px;font-size:11px;line-height:1.45;opacity:0;
+    transition:opacity .12s;white-space:nowrap;transform:translate(-50%,-125%);z-index:5;
+    box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
+  .map-tip.show{opacity:1}
+  .map-tip b{font-weight:700}
+  .map-tip .sm{opacity:.7;font-size:10px}
+
+  /* focus card */
+  .focus-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+    padding-bottom:13px;border-bottom:1px solid var(--line);margin-bottom:15px}
+  .focus-name{font-size:18px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
+  .focus-meta{font-size:10.5px;color:var(--muted);margin-top:4px}
+  .badge{font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+    padding:6px 10px;border-radius:7px;white-space:nowrap}
+  .gauge-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .gauge{position:relative;width:146px;height:146px;flex:0 0 auto}
+  .gauge .gc{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+  .gauge .gv{font-size:40px;font-weight:800;letter-spacing:-.05em;line-height:1}
+  .gauge .gl{font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:700;margin-top:5px}
+  .kv{flex:1;min-width:140px;display:grid;gap:9px}
+  .kv-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+  .kv-row b{color:var(--ink);font-size:12px;font-weight:700;text-align:right}
+  .advice{background:var(--surface-2);border-radius:var(--r-md);padding:13px 14px;margin-top:15px}
+  .advice .h{font-size:12.5px;font-weight:700;line-height:1.35;margin-bottom:9px}
+  .advice .r{display:flex;gap:8px;font-size:11.5px;color:var(--ink-2);line-height:1.5;margin-bottom:7px}
+  .advice .tag{flex:0 0 auto;font-size:8px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+    padding:3px 6px;border-radius:5px;margin-top:1px;height:16px}
+  .advice .tag.a{background:var(--mint);color:var(--deep-2)}
+  .advice .tag.s{background:var(--amber-soft);color:#8a5a00}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px}
+  .chips span{font-size:10.5px;font-weight:500;color:var(--ink-2);background:var(--surface);
+    border:1px solid var(--line);padding:5px 9px;border-radius:7px}
+
+  /* ---------- KPI row ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  @media(max-width:1180px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:620px){.kpis{grid-template-columns:1fr}}
+  .kpi{background:var(--surface);border-radius:var(--r-lg);padding:17px 19px;box-shadow:var(--shadow);
+    position:relative;overflow:hidden}
+  .kpi .k{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+  .kpi .v{font-size:31px;font-weight:800;letter-spacing:-.05em;margin-top:9px;line-height:1}
+  .kpi .n{font-size:11px;color:var(--muted);margin-top:8px;font-weight:500;line-height:1.4}
+  .kpi .n em{font-style:normal;font-weight:700;color:var(--green)}
+  .kpi .spark{position:absolute;right:14px;bottom:12px;opacity:.5}
+  .kpi.tint{background:linear-gradient(150deg,#eafaf0 0%,#dcf4e6 100%)}
+  .kpi.tint .v{color:var(--deep-2)}
+  .kpi.dark{background:linear-gradient(150deg,var(--deep) 0%,#0a5429 100%);color:#fff}
+  .kpi.dark .k{color:rgba(255,255,255,.55)}
+  .kpi.dark .n{color:rgba(255,255,255,.7)}
+  .kpi.dark .v{color:#fff}
+
+  /* ---------- chart row ---------- */
+  .mid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+  @media(max-width:1180px){.mid{grid-template-columns:1fr}}
+  .chart-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .chart-host{margin-top:16px}
+  .axis{font-size:9px;fill:var(--faint);font-weight:500}
+  .gridline{stroke:var(--line);stroke-width:1}
+  /* ---------- data-source panel ---------- */
+  .src-panel{position:absolute;right:14px;top:calc(100% - 8px);width:340px;max-width:calc(100vw - 28px);
+    background:#fff;border-radius:14px;padding:14px 15px 13px;z-index:60;
+    box-shadow:0 24px 60px -24px rgba(4,40,26,.45),0 2px 10px rgba(4,40,26,.10);
+    border:1px solid rgba(9,74,37,.09);text-align:left}
+  .src-panel[hidden]{display:none}
+  /* the panel lives inside the hero, whose text is white -- beat .hero .card-t */
+  #srcPanel .card-t, #srcPanel .src-head .card-t{color:#0e1f17;opacity:1}
+  .src-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .src-x{border:0;background:var(--surface-2);color:var(--muted);width:22px;height:22px;
+    border-radius:7px;font-size:15px;line-height:1;cursor:pointer;font-weight:700}
+  .src-x:hover{background:var(--surface-3);color:var(--ink)}
+  .src-lead{font-size:10.5px;color:var(--muted);line-height:1.5;margin:7px 0 10px;font-weight:500}
+  .src-list{display:grid;gap:6px}
+  .src-opt{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border-radius:10px;
+    background:var(--surface-2);border:1.5px solid transparent;cursor:pointer;transition:.13s}
+  .src-opt:hover{background:#eef5f0}
+  .src-opt.on{border-color:var(--green-2);background:var(--mint)}
+  .src-opt .rad{width:14px;height:14px;border-radius:50%;border:2px solid #c8d6cd;flex:0 0 auto;margin-top:1px;
+    display:flex;align-items:center;justify-content:center}
+  .src-opt.on .rad{border-color:var(--green-2)}
+  .src-opt.on .rad::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--green-2)}
+  .src-opt .nm{font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.25;display:block}
+  .src-opt .mt{display:block;font-size:9.5px;color:var(--muted);font-weight:600;
+    margin-top:2px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .src-key{margin-top:11px;padding-top:11px;border-top:1px solid var(--surface-3)}
+  .src-key label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .src-key-row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .src-key-row input{flex:1 1 150px;min-width:0;border:1.5px solid var(--surface-3);border-radius:9px;
+    padding:8px 10px;font-size:11.5px;font-family:inherit;color:var(--ink);background:#fff}
+  .src-key-row input:focus{outline:none;border-color:var(--green-2)}
+  .src-save{border:0;background:var(--green-2);color:#fff;font-weight:800;font-size:11px;
+    padding:8px 13px;border-radius:9px;cursor:pointer;font-family:inherit;flex:0 0 auto}
+  .src-save:hover{background:var(--deep-2)}
+  .src-hint{font-size:9.5px;color:var(--muted);margin-top:6px;line-height:1.45;font-weight:500}
+  .src-hint a{color:var(--green-2);font-weight:700}
+  .src-privacy{font-size:9px;color:var(--faint);margin-top:6px;line-height:1.45;font-weight:500}
+  .src-status{font-size:10px;font-weight:700;margin-top:9px;line-height:1.45}
+  .src-status.bad{color:#9b1c1c}
+  .src-status.good{color:#04563a}
+  .src-status.warn{color:#8a5a00}
+
+  .legend-row{display:flex;gap:14px;font-size:10px;color:var(--muted);margin-top:8px;font-weight:500}
+  .legend-row i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:2px;margin-right:5px}
+
+  .fc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}
+  .fc{border-radius:11px;padding:9px 6px;text-align:center;background:var(--surface-2)}
+  .fc .t{font-size:9.5px;color:var(--muted);font-weight:600}
+  .fc .a{font-size:16px;font-weight:800;letter-spacing:-.03em;margin-top:3px}
+  .fc .c{font-size:7.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-top:2px;opacity:.75}
+
+  /* ---------- tables ---------- */
+  .bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;align-items:start}
+  @media(max-width:1180px){.bottom{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse}
+  thead th{text-align:left;font-size:9px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;
+    color:var(--faint);padding:0 10px 10px}
+  thead th.r,tbody td.r{text-align:right}
+  tbody tr{cursor:pointer;transition:background .13s}
+  tbody tr:hover{background:var(--surface-2)}
+  tbody tr.sel{background:var(--mint)}
+  tbody td{padding:9px 10px;font-size:12px;border-top:1px solid var(--line)}
+  tbody td:first-child{border-top-left-radius:9px;border-bottom-left-radius:9px}
+  tbody td:last-child{border-top-right-radius:9px;border-bottom-right-radius:9px}
+  .row-name{display:flex;align-items:center;gap:9px}
+  .row-name .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+  .row-name .nm{font-weight:650;letter-spacing:-.01em}
+  .row-name .kn{font-size:9.5px;color:var(--faint);font-weight:500;margin-top:1px}
+  .chip{display:inline-block;min-width:38px;text-align:center;padding:3px 8px;border-radius:7px;
+    font-weight:800;font-size:11px}
+  .track{height:4px;border-radius:2px;background:var(--surface-3);overflow:hidden;width:62px}
+  .track>i{display:block;height:100%;border-radius:2px}
+  .score-cell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+  .scroll{max-height:326px;overflow-y:auto;margin:0 -6px;padding:0 6px}
+  .scroll::-webkit-scrollbar{width:7px}
+  .scroll::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:4px}
+  .scroll::-webkit-scrollbar-track{background:transparent}
+  .empty{font-size:11.5px;color:var(--faint);padding:22px 10px;text-align:center}
+
+  /* the pm label is the first thing to go when space is tight */
+  @media(max-width:560px){ .zone-pm{display:none} }
+  .note{background:var(--surface-2);border-radius:var(--r-md);padding:12px 14px;display:flex;gap:10px;margin-top:15px}
+  .note svg{width:14px;height:14px;flex:0 0 auto;margin-top:1px;color:var(--green)}
+  .note p{margin:0;font-size:10.5px;line-height:1.6;color:var(--ink-2)}
+  .note b{font-weight:700}
+
+  #err{display:none;background:#fdecec;color:#9b1c1c;border-radius:var(--r-md);padding:12px 16px;
+    font-size:12px;font-weight:600}
+  .skeleton{background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface-3) 50%,var(--surface-2) 75%);
+    background-size:200% 100%;animation:sh 1.4s infinite;border-radius:10px}
+  @keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  @media(max-width:1000px){
+    .shell{padding:12px;gap:12px}
+    .side{position:fixed;left:12px;bottom:12px;top:auto;height:auto;width:calc(100% - 24px);
+      flex-direction:row;align-items:center;gap:12px;padding:10px 12px;z-index:40;
+      box-shadow:var(--shadow-lift)}
+    .side .nav,.side .side-foot,.side .nav-label{display:none}
+    .side .logo{padding:0}
+    .main{padding-bottom:74px}
+    .hero{padding:16px 18px}
+    .hero h1{font-size:20px}
+    .search{min-width:0;flex:1}
+  }
+
+  /* ---------------- search with live results ---------------- */
+  .search-wrap{position:relative;display:flex;align-items:center}
+  .search-results{position:absolute;top:calc(100% + 9px);left:0;right:0;z-index:60;
+    background:var(--surface);border-radius:14px;padding:6px;box-shadow:0 18px 40px -16px rgba(9,37,25,.45);
+    max-height:330px;overflow-y:auto;display:none}
+  .search-results.open{display:block}
+  .sr-group{font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--faint);padding:8px 10px 5px}
+  .sr-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;cursor:pointer;
+    transition:background .12s}
+  .sr-item:hover,.sr-item.active{background:var(--surface-3)}
+  .sr-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .sr-txt{flex:1;min-width:0}
+  .sr-name{font-size:12.5px;font-weight:650;color:var(--ink);display:block;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sr-name mark{background:var(--amber-soft);color:inherit;border-radius:3px;padding:0 1px}
+  .sr-meta{font-size:10px;color:var(--faint);font-weight:500}
+  .sr-aqi{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;flex:0 0 auto}
+  .sr-empty{padding:16px 12px;font-size:11.5px;color:var(--muted);text-align:center}
+  .sr-empty b{color:var(--ink);font-weight:700}
+  .search-clear{display:none;place-items:center;width:18px;height:18px;border-radius:50%;
+    background:rgba(255,255,255,.25);flex:0 0 auto}
+  .search-clear svg{width:9px;height:9px}
+  .search-clear.on{display:grid}
+  @media(max-width:1000px){ .search-results{position:fixed;left:12px;right:12px;top:112px;max-height:60vh} }
+
+  /* ---------------- language switch ---------------- */
+  .lang{display:inline-flex;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);
+    border-radius:999px;padding:3px;gap:2px}
+  .lang button{font-size:11px;font-weight:700;letter-spacing:.04em;color:rgba(255,255,255,.72);
+    padding:6px 11px;border-radius:999px;transition:background .16s,color .16s}
+  .lang button.on{background:#fff;color:var(--deep-2)}
+  .lang button:hover:not(.on){color:#fff;background:rgba(255,255,255,.12)}
+  .lang-wrap{display:flex;align-items:center;gap:7px}
+  .lang-ico{width:14px;height:14px;opacity:.85;flex:0 0 auto}
+  /* on narrow screens the hero gets crowded, so the switch moves to a floating
+     pill above the bottom bar — it stays reachable, which matters most here */
+  @media(max-width:1000px){
+    .lang-wrap{position:fixed;right:14px;bottom:84px;z-index:45;
+      background:var(--deep);border-radius:999px;padding:4px 6px;
+      box-shadow:0 10px 24px -12px rgba(9,74,37,.8);gap:0}
+    .lang-wrap .lang-ico{display:none}
+    .lang-wrap .lang{background:transparent;border:0;padding:0}
+    .lang-wrap .lang button{color:rgba(255,255,255,.75);padding:7px 12px;font-size:11.5px}
+    .lang-wrap .lang button.on{background:#fff;color:var(--deep-2)}
+  }
+  /* Indonesian labels run longer — allow the advice chips to breathe */
+  .chips span{line-height:1.35}
+  .kv-row span:first-child{flex:0 0 auto}
+
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- ================= sidebar ================= -->
+  <aside class="side">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#06231a" stroke-width="2.2" stroke-linecap="round">
+          <path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/>
+          <path d="M3 16h9a2.5 2.5 0 1 1-2.5 2.5"/>
+        </svg>
+      </div>
+      <div class="logo-txt">Nafas<small data-i18n="sidebarTag">DIY Air Monitor</small></div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-label" data-i18n="navOverview">Overview</div>
+      <a href="#map-card" class="on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>
+        <span data-i18n="navMap">Live map</span>
+      </a>
+      <a href="#detail-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+        <span data-i18n="navHealth">Health meter</span>
+      </a>
+      <a href="#forecast-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 17 6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+        <span data-i18n="navForecast">Forecast</span>
+      </a>
+      <div class="nav-label" style="padding-top:14px" data-i18n="navBrowse">Browse</div>
+      <a href="#kec-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+        <span data-i18n="navKec">Kecamatan</span>
+      </a>
+      <a href="#zones-card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        <span data-i18n="navZones">Air zones</span>
+      </a>
+    </nav>
+
+    <div class="side-foot">
+      <div class="advisory" id="advisory">
+        <div class="k" data-i18n="advisory">Health advisory</div>
+        <div class="v" id="advTitle">Loading…</div>
+        <div class="s" id="advBody"></div>
+      </div>
+      <div class="side-meta" data-i18n-html="sideMeta">Open-Meteo Air Quality API<br>US EPA AQI · informational only</div>
+    </div>
+  </aside>
+
+  <!-- ================= main ================= -->
+  <div class="main">
+    <header class="hero">
+      <div class="hero-l">
+        <div class="eyebrow" data-i18n="heroEyebrow">Daerah Istimewa Yogyakarta</div>
+        <h1 id="heroTitle" data-i18n="heroTitle">Air quality, down to kecamatan</h1>
+        <div class="sub" id="heroSub"></div>
+      </div>
+      <div class="hero-r">
+        <div class="search-wrap">
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="search" type="search" data-i18n-ph="searchPlaceholder" placeholder="Search kecamatan…"
+                   autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchResults"
+                   aria-autocomplete="list" />
+            <button class="search-clear" id="searchClear" type="button" aria-label="Clear search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+            </button>
+          </label>
+          <div class="search-results" id="searchResults" role="listbox"></div>
+        </div>
+        <div class="live"><i></i><span id="liveTxt">Live</span></div>
+        <div class="lang-wrap">
+          <svg class="lang-ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18"/>
+          </svg>
+          <div class="lang" id="langSeg" role="group" aria-label="Language / Bahasa">
+            <button data-lang="en" class="on">EN</button>
+            <button data-lang="id">ID</button>
+          </div>
+        </div>
+        <button class="icon-btn" id="srcBtn" data-i18n-title="sourceTitle" data-i18n-aria="sourceTitle" title="Data source" aria-label="Data source" aria-expanded="false" aria-controls="srcPanel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+        </button>
+        <button class="icon-btn" id="refresh" data-i18n-title="refreshTitle" data-i18n-aria="refreshTitle" title="Refresh data" aria-label="Refresh data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+        </button>
+        <div class="src-panel" id="srcPanel" role="dialog" aria-labelledby="srcTitle" hidden>
+          <div class="src-head">
+            <div class="card-t" style="font-size:11.5px" data-i18n="sourceTitle">Data source</div>
+            <button class="src-x" id="srcClose" type="button" aria-label="Close">&times;</button>
+          </div>
+          <p class="src-lead" data-i18n="sourceLead">Where the numbers come from changes the numbers. Pick a source and compare.</p>
+          <div class="src-list" id="srcList"></div>
+          <div class="src-key" id="srcKeyWrap" hidden>
+            <label for="srcKey" data-i18n="sourceKeyLabel">API key</label>
+            <div class="src-key-row">
+              <input id="srcKey" type="password" autocomplete="off" spellcheck="false" data-i18n-ph="sourceKeyPlaceholder" placeholder="Paste your key…" />
+              <button class="src-save" id="srcSave" type="button" data-i18n="sourceKeySave">Save</button>
+            </div>
+            <p class="src-hint" id="srcKeyHint"></p>
+            <p class="src-privacy" data-i18n="sourceKeyPrivacy">Stored only in this browser, and sent straight to the provider. It never reaches our server.</p>
+          </div>
+          <p class="src-status" id="srcStatus"></p>
+        </div>
+      </div>
+    </header>
+
+    <div id="err"></div>
+
+    <div class="top">
+      <section class="card" id="map-card">
+        <div class="card-h">
+          <div>
+            <div class="card-t" id="mapTitle" data-i18n="mapTitle">Air quality map</div>
+            <div class="card-s" id="mapSub"></div>
+          </div>
+          <div class="seg" id="levelSeg">
+            <button data-level="kecamatan" class="on" data-i18n="segKec">Kecamatan</button>
+            <button data-level="kabupaten" data-i18n="segKab">Kabupaten</button>
+          </div>
+        </div>
+        <div class="map-wrap">
+          <svg id="map" viewBox="0 0 1000 812" role="img" aria-label="Map of Yogyakarta coloured by air quality"></svg>
+          <div class="map-tip" id="tip"></div>
+        </div>
+        <div class="map-legend" id="legend"></div>
+      </section>
+
+      <section class="card" id="detail-card">
+        <div id="focus">
+          <div class="skeleton" style="height:200px"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="kpis" id="kpis"></section>
+
+    <div class="mid">
+      <section class="card" id="forecast-card">
+        <div class="card-h">
+          <div>
+            <div class="card-t" data-i18n="trendTitle">Trend &amp; forecast</div>
+            <div class="card-s" id="chartSub"></div>
+          </div>
+          <div class="chart-tabs">
+            <div class="seg" id="metricSeg">
+              <button data-metric="aqi" class="on" data-i18n="metricAqi">AQI</button>
+              <button data-metric="pm25" data-i18n="metricPm">PM2.5</button>
+              <button data-metric="score" data-i18n="metricHealth">Health</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-host" id="chart"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <div>
+            <div class="card-t" data-i18n="nextTitle">Next 16 hours</div>
+            <div class="card-s" data-i18n="nextSub">Forecast at 2-hour steps for the selected area</div>
+          </div>
+        </div>
+        <div class="fc-grid" id="fcGrid"></div>
+        <div id="fcBars" style="margin-top:16px"></div>
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+          <p id="resolutionNote"></p>
+        </div>
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+          <p id="basisNote"></p>
+        </div>
+      </section>
+    </div>
+
+    <div class="bottom">
+      <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+        <section class="card" id="kab-card">
+          <div class="card-h">
+            <div>
+              <div class="card-t" id="kabTitle" data-i18n="kabTitle">Kabupaten / kota</div>
+              <div class="card-s" id="kabSub" data-i18n="kabSub">Ranked by current AQI · click to inspect</div>
+            </div>
+          </div>
+          <div class="scroll" style="margin-top:12px">
+            <table>
+              <thead><tr>
+                <th data-i18n="colArea">Area</th>
+                <th class="r" data-i18n="colAqi">AQI</th>
+                <th class="r" data-i18n="colHealth">Health</th>
+              </tr></thead>
+              <tbody id="kabBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card" id="zones-card">
+          <div class="card-h">
+            <div>
+              <div class="card-t" id="zonesTitle" data-i18n="zonesTitle">Air zones</div>
+              <div class="card-s" id="zonesSub" data-i18n="zonesSub">Groups of sub-districts sharing one provider reading</div>
+            </div>
+          </div>
+          <div id="zoneList" style="display:grid;gap:9px;margin-top:14px"></div>
+        </section>
+      </div>
+
+      <section class="card" id="kec-card">
+        <div class="card-h">
+          <div>
+            <div class="card-t" id="kecTitle" data-i18n="kecTitle">Kecamatan</div>
+            <div class="card-s" id="kecSub"></div>
+          </div>
+          <button class="pill-btn" id="clearFilter" style="display:none" data-i18n="clearFilter">Clear filter</button>
+        </div>
+        <div class="scroll" style="margin-top:12px">
+          <table>
+            <thead><tr id="kecHead">
+              <th data-i18n="colKec">Sub-district</th>
+              <th class="r" data-i18n="colAqi">AQI</th>
+              <th class="r" data-i18n="colHealth">Health</th>
+            </tr></thead>
+            <tbody id="kecBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================ i18n ============================
+   Every user-facing string lives here in BOTH languages. Indonesian is
+   written in plain, everyday wording (with a short "artinya" hint on jargon)
+   so younger readers and people still learning English can follow it.
+   ============================================================== */
+const I18N = {
+  en: {
+    langName: 'English',
+    docTitle: 'Nafas DIY — Air Quality Monitor',
+    sidebarTag: 'DIY Air Monitor',
+    navOverview: 'Overview', navBrowse: 'Browse',
+    navMap: 'Live map', navHealth: 'Health meter', navForecast: 'Forecast',
+    navKec: 'Kecamatan', navZones: 'Air zones',
+    advisory: 'Health advisory',
+    sideMeta: 'Open-Meteo Air Quality API<br>US EPA AQI · informational only',
+    heroEyebrow: 'Daerah Istimewa Yogyakarta',
+    heroTitle: 'Air quality, down to kecamatan',
+    searchPlaceholder: 'Search kecamatan…',
+    srKec: 'Sub-districts', srKab: 'Kabupaten / kota',
+    srNoMatch: 'Nothing found for “{q}”', srNoMatchHint: 'Try a kecamatan or kabupaten name, e.g. “Sleman”.',
+    srCount: '{n} match(es)',
+    clearSearch: 'Clear search',
+    live: 'Live',
+    liveAt: 'Live · {time}',
+    refreshTitle: 'Refresh data',
+    sourceTitle: 'Data source',
+    sourceLead: 'Where the numbers come from changes the numbers. Pick a source and compare.',
+    sourceKeyLabel: 'API key',
+    sourceKeyPlaceholder: 'Paste your key…',
+    sourceKeySave: 'Save',
+    sourceKeyClear: 'Remove',
+    sourceKeyPrivacy: 'Stored only in this browser, and sent straight to the provider. It never reaches our server.',
+    sourceKeyNeeded: 'This source needs a key before it can load.',
+    sourceKeyLink: 'Get a free key',
+    sourceKeyHint: 'Paste the key you got from {source}. Without it this source cannot load.',
+    sourceUsing: 'Showing {source}',
+    sourceLoading: 'Loading from {source}… station networks answer one point at a time, so this can take up to half a minute.',
+    sourceStillLoading: 'Still waiting for {source}… {secs}s',
+    sourceFailed: 'Could not load {source}: {msg}',
+    sourceNeedKey: 'Needs a key',
+    sourceNoKey: 'No key needed',
+    sourceModel: 'model estimate',
+    sourceStation: 'ground stations',
+    sourceStationFar: 'Nearest station {km} km away',
+    sourceFallback: 'Fell back to Open-Meteo: {msg}',
+    sourceCoverageLow: 'Only {covered} of {points} locations have a station. Ground stations cover cities, not every kecamatan, so this source cannot fill the map.',
+    sourceCoverageSome: '{covered} of {points} locations have a station reading; the rest show nothing.',
+    sourceOneStation: 'All of DIY is served by ONE station ({name}). Every kecamatan below shows that same station\'s air, so treat this as one city-wide reading, not sub-district data.',
+    sourceStations: '{n} stations serve {points} locations: {names}.',
+    sourceNoHistory: 'This source has no hourly history, so the trend chart stays on the model.',
+    trendSubModel: 'Model history (Open-Meteo) · this source reports the current hour only',
+    noHistoryForSource: 'This source has no hourly history to draw. Pick Open-Meteo, or read the current-hour figures on the panel to the right.',
+    sourceOwnNodes: 'Your own nodes',
+    nodeLive: 'live',
+    nodeStale: 'stale',
+    nodeAqiNow: 'this hour',
+    nodeRawPm: 'PM2.5 as measured',
+    nodeRh: 'Humidity',
+    nodeTemp: 'Temperature',
+    nodeMqBase: 'of clean-air baseline',
+    nodeMqMissing: 'no baseline set',
+    nodeUpdated: 'Last reading',
+    nodeCorrection: 'Humidity correction',
+    nodeNoCorrection: 'Humidity is {rh}%, below the 50% threshold where laser scattering starts to over-read, so the measured {v} µg/m³ is used unchanged.',
+    nodeCorrectionBody: 'The sensor read {raw} µg/m³ at {rh}% humidity. Laser sensors over-read in damp air because particles absorb water, so the air quality is calculated from {dry} µg/m³. Both numbers are shown so you can check the correction yourself.',
+    nodeMqTitle: 'The MQ-135 is not a PM sensor',
+    nodeMqBody: 'It reports one resistance that responds to CO₂, ammonia, NOx, benzene and smoke together. It cannot tell you which gas it is sensing, so it is shown as a multiple of its clean-air baseline and is never used in the air quality number.',
+    nodeChipPms: 'PMS5003 · particulates',
+    nodeChipMq: 'MQ-135 · gas proxy',
+    nodeChipDht: 'DHT11 · temp + humidity',
+    campusMapNote: 'Campus view: building-level map of UGM and the four villages touching it.',
+    networkStatus: '{live} of {total} nodes reporting · median spacing {gap} km',
+    networkNoGap: '{live} of {total} nodes reporting',
+    networkDown: 'No node is reporting. The last readings are older than the live window, so nothing on this page is current — check that the nodes are powered and on WiFi.',
+    sourceRequested: 'You asked for {source}, showing {active}.',
+    sourceSwitchHint: 'Stations are real measurements but sparse; models cover everywhere but are estimates.',
+    mapTitle: 'Air quality map',
+    mapSubKec: 'All 78 sub-districts, filled by current air quality · hover for detail',
+    mapTitleCampus: 'UGM campus & the villages around it',
+    heroTitleCampus: 'Air quality, building by building',
+    mapSubCampus: '20 sensor nodes: 5 in FMIPA, 10 across UGM, 5 in the villages around it · every dot is one real measurement',
+    campusZoomHint: 'Scroll to zoom · drag to move',
+    campusReset: 'Whole campus',
+    clusterNote: '5 FMIPA nodes · numbers overlap at this scale',
+    desaLabel: 'Village boundary',
+    mapSubKab: '5 kabupaten/kota, filled by current air quality',
+    segKec: 'Kecamatan', segKab: 'Kabupaten',
+    legendClickKec: 'Click a sub-district to inspect',
+    legendClickKab: 'Click a regency to inspect',
+    healthScore: 'HEALTH SCORE',
+    labelAqi: 'US AQI',
+    labelAqiNow: 'This hour',
+    labelAqiAllDay: 'All 24 hours',
+    aqiBasisNote: 'The headline excludes a modelled night-time spike when the data shows one: an elevated run that collapses after sunrise.',
+    aqiBasisNoteShort: 'spike excluded',
+    labelDriver: 'Main driver',
+    labelZone: 'Air zone',
+    labelLimit: 'Outdoor limit',
+    zoneSuffix: 'kec',
+    noLimit: 'No limit',
+    minutes: '{n} min',
+    tagAll: 'All', tagSensitive: 'Sensitive',
+    pollutants: 'Pollutants',
+    kpiAvgAqi: 'Provincial average AQI',
+    kpiNetwork: 'Network average AQI',
+    kpiCleanestNode: 'Cleanest sensor',
+    kpiWorstNode: 'Most polluted sensor',
+    kpiNodeSub: 'AQI {aqi} · {area}',
+    kpiNodeCount: '{n} sensor nodes',
+    kpiAvgScore: 'Average health score',
+    kpiCleanest: 'Cleanest kecamatan',
+    kpiWorst: 'Most polluted',
+    kpiScoreNote: 'out of 100 · 100 = pristine air',
+    kpiSubNote: '{n} sub-districts',
+    trendTitle: 'Trend & forecast',
+    trendSubAqi: '{zone}observed last 24 h · predicted next 24 h',
+    axisZoneNote: 'times are local (WIB, UTC+7)',
+    chartRawNote: 'line = each hour as modelled · headline excludes the spike',
+    trendSubPm: 'PM2.5 concentration · observed and predicted',
+    trendSubScore: 'Health meter trajectory for {name}',
+    chartNow: 'now',
+    metricAqi: 'AQI', metricPm: 'PM2.5', metricHealth: 'Health',
+    unitAqi: 'US AQI', unitPm: 'µg/m³ PM2.5', unitScore: 'health score',
+    legendObserved: 'Observed', legendPredicted: 'Predicted', legendInterval: '80% interval',
+    forecastFrom: 'Forecast from {zone}', areaForecast: 'Area forecast',
+    trendImproving: '▼ improving', trendWorsening: '▲ worsening', trendSteady: '→ steady',
+    nextTitle: 'Next 16 hours',
+    nextSub: 'Forecast at 2-hour steps for the selected area',
+    outlook: '24-hour outlook',
+    peak: 'peak {aqi} @ {time}',
+    fcUnavailable: 'Forecast unavailable right now.',
+    basis: 'How the AQI is counted.',
+    basisBody: 'Three numbers are shown for every area: the headline, this hour, and all 24 hours including the night. The headline drops a modelled night-time spike, but only when one is actually detected in the data — an elevated run of several hours that collapses by half or more just after sunrise. A genuinely polluted night without that collapse is counted normally. The raw 24-hour figure is still shown next to the headline, and the pollutant values below are this hour exactly as the provider sends them. Chart times are local WIB (UTC+7).',
+    resolution: 'About resolution.',
+    resolutionLocal: 'These 20 nodes sit inside 1.62 km² plus a thin ring of village, and the map draws about {unit} metres per pixel-unit. Each dot is one measurement from one box; the colour between the dots is not data. With a median node spacing of {gap} km, treat a single node as a point reading, not as the air over a whole faculty.',
+    resolutionBody: "The provider's model data repeats in ~0.3° blocks, so across DIY only {zones} distinct air zones currently exist for {kec} kecamatan. Sub-districts share a reading; the map shows the finer boundary, the data is honest about its own scale.",
+    kabTitle: 'Kabupaten / kota',
+    kabSub: 'Ranked by current AQI · click to inspect',
+    kecTitle: 'Kecamatan',
+    kecSubAll: 'All {n} sub-districts across DIY',
+    kecSubFiltered: '{shown} of {total} sub-districts · "{q}"',
+    clearFilter: 'Clear filter',
+    colArea: 'Area', colKec: 'Sub-district', colSensor: 'Sensor', colAqi: 'AQI', colHealth: 'Health',
+    nodeSubAll: 'All {n} sensors, ranked by current AQI · click to inspect',
+    nodeTitleCampus: 'Sensors',
+    staleShort: 'stale',
+    zonesTitle: 'Air zones',
+    ringTitle: 'Rings',
+    ringSub: 'FMIPA, UGM and the villages, averaged over their nodes',
+    ring_mipa: 'FMIPA UGM', ring_ugm: 'Across UGM', ring_desa: 'Surrounding villages',
+    ringNote_mipa: '5 nodes, 60-200 m apart',
+    ringNote_ugm: '10 nodes, one per faculty',
+    ringNote_desa: '5 nodes, 4 desa, 150-650 m outside',
+    nodesSuffix: 'nodes',
+    searchSensors: 'Search sensors…',
+    srNode: 'Sensors',
+    ringStatsTitle: 'Network by ring',
+    ringStatsSub: 'How many sensors each ring has, and how far apart they sit',
+    ringNodes: '{n} of {total} nodes',
+    ringLive: '{live} live now',
+    medGap: 'median gap {km} km',
+    ringMembers: '{n} nodes · {range} AQI spread',
+    kabTitleCampus: 'Rings',
+    kabSubCampus: 'Average of each ring · click to inspect its sensor',
+    zonesSub: 'Groups of sub-districts sharing one provider reading',
+    zoneMembers: '{n} kec · {kab}',
+    noMatch: 'No sub-district matches that search.',
+    kindKota: 'City', kindKab: 'Regency', kindCapital: 'capital {name}',
+    loadError: 'Could not load air quality data: {msg}',
+    geomError: 'Map geometry failed: {msg}',
+    offline: 'Offline',
+    heroSubTemplate: '{kec} sub-districts · {kab} kabupaten/kota · 24-hour health forecast',
+    heroSubCampus: '{nodes} sensor nodes · {live} reporting now · {desa} villages around UGM',
+    staleNote: 'Showing the last saved snapshot — live data is unavailable.',
+    /* category names */
+    cat_good: 'Good', cat_moderate: 'Moderate', cat_unhealthy_sensitive: 'Unhealthy for sensitive groups',
+    cat_unhealthy: 'Unhealthy', cat_very_unhealthy: 'Very unhealthy', cat_hazardous: 'Hazardous',
+    catShort_good: 'Good', catShort_moderate: 'Moderate', catShort_unhealthy_sensitive: 'Sensitive groups',
+    catShort_unhealthy: 'Unhealthy', catShort_very_unhealthy: 'Very unhealthy', catShort_hazardous: 'Hazardous',
+    zoneLabel: 'Air zone {letter}',
+    /* per-category guidance */
+    g_good: {headline:'Air is clean — a good day to be outside.', all:'Air quality poses little or no risk. Enjoy normal outdoor activity.', sensitive:'No extra precautions needed for children, the elderly, or people with asthma.', actions:['Open the windows to let fresh air in','Playing and exercising outside is fine','No mask needed']},
+    g_moderate: {headline:'Mostly fine air, but a few sensitive people may notice it.', all:'Air is acceptable for most people. If you are unusually sensitive, take it easier outdoors.', sensitive:'People with asthma or heart conditions should keep their inhaler or medicine with them on long walks.', actions:['Sensitive people: keep outdoor exercise light','Open windows early morning, when air is cleanest','Watch for coughing or itchy eyes']},
+    g_unhealthy_sensitive: {headline:'Sensitive groups should do less outdoors.', all:'Children, older people, and anyone with heart or lung problems should limit long or hard outdoor activity.', sensitive:'Move play and exercise indoors, or to a park away from busy roads. Keep windows shut during rush hour.', actions:['Wear an N95/KN95 mask if you must stay outside long','Skip outdoor running, choose indoor exercise','Turn on an air purifier if you have one']},
+    g_unhealthy: {headline:'Everyone may feel it — spend less time outdoors.', all:'Everyone should limit long or hard outdoor activity. Sensitive groups should avoid it completely.', sensitive:'Stay indoors with filtered air. Keep medicine close by and avoid busy roads at rush hour.', actions:['Wear a fitted N95 mask outdoors','Close windows and doors, block gaps','Do not burn rubbish or mosquito coils indoors']},
+    g_very_unhealthy: {headline:'Health alert — avoid outdoor activity.', all:'Everyone should avoid long or hard outdoor activity.', sensitive:'Stay indoors in a room with filtered air. See a doctor if you feel short of breath.', actions:['Stay indoors, ideally in one filtered room','Run the air purifier at full power','N95 mask is a must for any trip outside']},
+    g_hazardous: {headline:'Emergency conditions — stay inside.', all:'Everyone should avoid all outdoor physical activity.', sensitive:'High risk of serious health effects. Follow local emergency advice.', actions:['Do not go outside unless essential','Seal windows, run the purifier non-stop','Get medical help for chest pain or severe breathlessness']},
+    aqiLevels: {good:'Good air', moderate:'Fair air', unhealthy_sensitive:'Not good for sensitive groups', unhealthy:'Unhealthy air', very_unhealthy:'Very unhealthy air', hazardous:'Dangerous air'}
+  },
+  id: {
+    langName: 'Indonesia',
+    docTitle: 'Nafas DIY — Pemantau Kualitas Udara',
+    sidebarTag: 'Pemantau Udara DIY',
+    navOverview: 'Ringkasan', navBrowse: 'Jelajahi',
+    navMap: 'Peta langsung', navHealth: 'Skor kesehatan', navForecast: 'Prakiraan',
+    navKec: 'Kecamatan', navZones: 'Zona udara',
+    advisory: 'Saran kesehatan',
+    sideMeta: 'API Kualitas Udara Open-Meteo<br>Skala AQI EPA · hanya informasi',
+    heroEyebrow: 'Daerah Istimewa Yogyakarta',
+    heroTitle: 'Kualitas udara sampai tingkat kecamatan',
+    searchPlaceholder: 'Cari kecamatan…',
+    srKec: 'Kecamatan', srKab: 'Kabupaten / kota',
+    srNoMatch: 'Tidak ada hasil untuk “{q}”', srNoMatchHint: 'Coba nama kecamatan atau kabupaten, misalnya “Sleman”.',
+    srCount: '{n} hasil',
+    clearSearch: 'Hapus pencarian',
+    live: 'Langsung',
+    liveAt: 'Langsung · {time}',
+    refreshTitle: 'Muat ulang data',
+    sourceTitle: 'Sumber data',
+    sourceLead: 'Sumber datanya menentukan angkanya. Pilih sumber dan bandingkan.',
+    sourceKeyLabel: 'Kunci API',
+    sourceKeyPlaceholder: 'Tempel kunci kamu…',
+    sourceKeySave: 'Simpan',
+    sourceKeyClear: 'Hapus',
+    sourceKeyPrivacy: 'Hanya disimpan di browser ini, dan dikirim langsung ke penyedianya. Tidak pernah masuk ke server kami.',
+    sourceKeyNeeded: 'Sumber ini perlu kunci dulu sebelum bisa dipakai.',
+    sourceKeyLink: 'Ambil kunci gratis',
+    sourceKeyHint: 'Tempel kunci dari {source}. Tanpa kunci, sumber ini tidak bisa dipakai.',
+    sourceUsing: 'Memakai {source}',
+    sourceLoading: 'Memuat dari {source}… jaringan stasiun menjawab satu per satu, jadi bisa sampai setengah menit.',
+    sourceStillLoading: 'Masih menunggu {source}… {secs} detik',
+    sourceFailed: 'Gagal memuat {source}: {msg}',
+    sourceNeedKey: 'Perlu kunci',
+    sourceNoKey: 'Tanpa kunci',
+    sourceModel: 'perkiraan model',
+    sourceStation: 'stasiun darat',
+    sourceStationFar: 'Stasiun terdekat {km} km',
+    sourceFallback: 'Dialihkan ke Open-Meteo: {msg}',
+    sourceCoverageLow: 'Hanya {covered} dari {points} lokasi yang punya stasiun. Stasiun darat hanya mencakup kota, bukan semua kecamatan, jadi sumber ini tidak bisa mengisi peta.',
+    sourceCoverageSome: '{covered} dari {points} lokasi punya angka stasiun; sisanya kosong.',
+    sourceOneStation: 'Seluruh DIY dilayani SATU stasiun ({name}). Semua kecamatan di bawah menampilkan udara dari stasiun yang sama, jadi anggap ini satu angka untuk seluruh kota, bukan data per kecamatan.',
+    sourceStations: '{n} stasiun melayani {points} lokasi: {names}.',
+    sourceNoHistory: 'Sumber ini tidak punya riwayat per jam, jadi grafik tren tetap memakai model.',
+    trendSubModel: 'Riwayat model (Open-Meteo) · sumber ini hanya melaporkan jam ini',
+    noHistoryForSource: 'Sumber ini tidak punya riwayat per jam untuk digambar. Pilih Open-Meteo, atau lihat angka jam ini di panel sebelah.',
+    sourceOwnNodes: 'Sensor milikmu',
+    nodeLive: 'hidup',
+    nodeStale: 'tidak mengirim',
+    nodeAqiNow: 'jam ini',
+    nodeRawPm: 'PM2.5 hasil ukur',
+    nodeRh: 'Kelembapan',
+    nodeTemp: 'Suhu',
+    nodeMqBase: 'dari udara bersih',
+    nodeMqMissing: 'belum ada patokan',
+    nodeUpdated: 'Data terakhir',
+    nodeCorrection: 'Koreksi kelembapan',
+    nodeNoCorrection: 'Kelembapan {rh}%, di bawah batas 50%. Pada udara sekering ini debu tidak menyerap air, jadi angka {v} µg/m³ dipakai apa adanya.',
+    nodeCorrectionBody: 'Sensor membaca {raw} µg/m³ saat kelembapan {rh}%. Di udara lembap, butir air membuat angkanya terlihat lebih tinggi. Jadi angka yang dipakai adalah {dry} µg/m³. Keduanya ditampilkan supaya kamu bisa cek sendiri.',
+    nodeMqTitle: 'MQ-135 bukan pengukur debu',
+    nodeMqBody: 'Alat ini hanya merasakan satu hal: ada gas atau tidak. Ia tidak bisa bilang gas apa. Jadi angkanya ditulis sebagai kelipatan udara bersih, dan tidak dipakai untuk menghitung angka kualitas udara.',
+    nodeChipPms: 'PMS5003 · debu',
+    nodeChipMq: 'MQ-135 · deteksi gas',
+    nodeChipDht: 'DHT11 · suhu + kelembapan',
+    campusMapNote: 'Tampilan kampus: peta tingkat gedung UGM dan empat desa yang menyentuhnya.',
+    networkStatus: '{live} dari {total} sensor mengirim · jarak antar sensor {gap} km',
+    networkNoGap: '{live} dari {total} sensor mengirim',
+    networkDown: 'Tidak ada sensor yang mengirim. Data terakhir sudah terlalu lama, jadi semua angka di halaman ini bukan data terkini — periksa apakah sensornya menyala dan tersambung WiFi.',
+    sourceRequested: 'Kamu memilih {source}, yang tampil {active}.',
+    sourceSwitchHint: 'Stasiun memberi ukuran nyata tapi jarang; model menjangkau semua tempat tapi hanya perkiraan.',
+    mapTitle: 'Peta kualitas udara',
+    mapSubKec: 'Semua 78 kecamatan, diwarnai sesuai kondisi udara saat ini · arahkan kursor untuk detail',
+    mapTitleCampus: 'Kampus UGM & desa di sekitarnya',
+    heroTitleCampus: 'Kualitas udara, sampai ke tiap gedung',
+    mapSubCampus: '20 sensor: 5 di FMIPA, 10 di seluruh UGM, 5 di desa sekitarnya · setiap titik adalah satu hasil ukur nyata',
+    campusZoomHint: 'Gulir untuk memperbesar · geser untuk berpindah',
+    campusReset: 'Seluruh kampus',
+    clusterNote: '5 sensor FMIPA · angkanya bertumpuk pada skala ini',
+    desaLabel: 'Batas desa',
+    mapSubKab: '5 kabupaten/kota, diwarnai sesuai kondisi udara saat ini',
+    segKec: 'Kecamatan', segKab: 'Kabupaten',
+    legendClickKec: 'Klik kecamatan untuk melihat detail',
+    legendClickKab: 'Klik kabupaten/kota untuk melihat detail',
+    healthScore: 'SKOR KESEHATAN',
+    labelAqi: 'Angka AQI',
+    labelAqiNow: 'Jam ini',
+    labelAqiAllDay: 'Semua 24 jam',
+    aqiBasisNote: 'Angka utama tidak memakai lonjakan malam buatan model, kalau polanya memang terlihat di data: nilai tinggi yang turun tajam setelah matahari terbit.',
+    aqiBasisNoteShort: 'lonjakan dibuang',
+    labelDriver: 'Penyebab utama',
+    labelZone: 'Zona udara',
+    labelLimit: 'Batas di luar ruang',
+    zoneSuffix: 'kec',
+    noLimit: 'Tanpa batas',
+    minutes: '{n} menit',
+    tagAll: 'Semua', tagSensitive: 'Rentan',
+    pollutants: 'Polutan',
+    kpiAvgAqi: 'Rata-rata AQI provinsi',
+    kpiNetwork: 'Rata-rata jaringan sensor',
+    kpiCleanestNode: 'Sensor terbersih',
+    kpiWorstNode: 'Sensor paling berdebu',
+    kpiNodeSub: 'AQI {aqi} · {area}',
+    kpiNodeCount: '{n} sensor',
+    kpiAvgScore: 'Rata-rata skor kesehatan',
+    kpiCleanest: 'Kecamatan paling bersih',
+    kpiWorst: 'Paling tercemar',
+    kpiScoreNote: 'dari 100 · 100 = udara sangat bersih',
+    kpiSubNote: '{n} kecamatan',
+    trendTitle: 'Riwayat & prakiraan',
+    trendSubAqi: '{zone}24 jam terakhir diamati · 24 jam ke depan diprakirakan',
+    axisZoneNote: 'waktu lokal (WIB, UTC+7)',
+    chartRawNote: 'garis = tiap jam dari model · angka utama tanpa lonjakan',
+    trendSubPm: 'Kadar PM2.5 · diamati dan diprakirakan',
+    trendSubScore: 'Perjalanan skor kesehatan untuk {name}',
+    chartNow: 'sekarang',
+    metricAqi: 'AQI', metricPm: 'PM2.5', metricHealth: 'Kesehatan',
+    unitAqi: 'angka AQI', unitPm: 'µg/m³ PM2.5', unitScore: 'skor kesehatan',
+    legendObserved: 'Diamati', legendPredicted: 'Diprakirakan', legendInterval: 'Rentang 80%',
+    forecastFrom: 'Prakiraan dari {zone}', areaForecast: 'Prakiraan wilayah',
+    trendImproving: '▼ membaik', trendWorsening: '▲ memburuk', trendSteady: '→ stabil',
+    nextTitle: '16 jam ke depan',
+    nextSub: 'Prakiraan tiap 2 jam untuk wilayah terpilih',
+    outlook: 'Prakiraan 24 jam',
+    peak: 'tertinggi {aqi} pukul {time}',
+    fcUnavailable: 'Prakiraan belum tersedia saat ini.',
+    basis: 'Cara menghitung AQI.',
+    basisBody: 'Setiap wilayah menampilkan tiga angka: angka utama, jam ini, dan semua 24 jam termasuk malam. Angka utama membuang lonjakan malam buatan model, tapi hanya kalau lonjakan itu memang terdeteksi di datanya — nilai tinggi beberapa jam yang turun setengah atau lebih tepat setelah matahari terbit. Malam yang memang berpolusi tanpa pola turun seperti itu tetap dihitung. Angka mentah 24 jam tetap ditampilkan di sebelahnya, dan nilai polutan di bawah adalah jam ini persis seperti yang dikirim penyedia data. Waktu di grafik memakai WIB (UTC+7).',
+    resolution: 'Tentang ketelitian data.',
+    resolutionLocal: 'Dua puluh sensor ini berada di dalam 1,62 km² kampus ditambah selapis tipis desa di sekitarnya, dan peta digambar sekitar {unit} meter per satuan piksel. Setiap titik adalah satu hasil ukur dari satu kotak; warna di antara titik bukan data. Dengan jarak tengah antar sensor {gap} km, anggap satu sensor sebagai bacaan satu titik, bukan udara seluruh fakultas.',
+    resolutionBody: 'Data model penyedia berulang tiap blok sekitar 0,3°, jadi di DIY saat ini hanya ada {zones} zona udara berbeda untuk {kec} kecamatan. Beberapa kecamatan berbagi angka yang sama; peta menampilkan batas wilayah paling rinci, sedangkan datanya jujur sesuai skala aslinya.',
+    kabTitle: 'Kabupaten / kota',
+    kabSub: 'Diurutkan dari AQI tertinggi · klik untuk melihat',
+    kecTitle: 'Kecamatan',
+    kecSubAll: 'Semua {n} kecamatan di DIY',
+    kecSubFiltered: '{shown} dari {total} kecamatan · "{q}"',
+    clearFilter: 'Hapus pencarian',
+    colArea: 'Wilayah', colKec: 'Kecamatan', colSensor: 'Sensor', colAqi: 'AQI', colHealth: 'Kesehatan',
+    nodeSubAll: 'Semua {n} sensor, diurutkan menurut AQI saat ini · klik untuk detail',
+    nodeTitleCampus: 'Sensor',
+    staleShort: 'basi',
+    zonesTitle: 'Zona udara',
+    ringTitle: 'Lingkar sensor',
+    ringSub: 'FMIPA, UGM, dan desa — rata-rata dari sensor di setiap lingkar',
+    ring_mipa: 'FMIPA UGM', ring_ugm: 'Seluruh UGM', ring_desa: 'Desa di sekitarnya',
+    ringNote_mipa: '5 sensor, jarak 60-200 m',
+    ringNote_ugm: '10 sensor, satu per fakultas',
+    ringNote_desa: '5 sensor, 4 desa, 150-650 m di luar',
+    nodesSuffix: 'sensor',
+    searchSensors: 'Cari sensor…',
+    srNode: 'Sensor',
+    ringStatsTitle: 'Jaringan per lingkar',
+    ringStatsSub: 'Jumlah sensor tiap lingkar dan jarak antar sensornya',
+    ringNodes: '{n} dari {total} sensor',
+    ringLive: '{live} aktif sekarang',
+    medGap: 'jarak tengah {km} km',
+    ringMembers: '{n} sensor · selisih {range} AQI',
+    kabTitleCampus: 'Lingkar sensor',
+    kabSubCampus: 'Rata-rata tiap lingkar · klik untuk melihat sensornya',
+    zonesSub: 'Kelompok kecamatan yang berbagi satu angka pengukuran',
+    zoneMembers: '{n} kec · {kab}',
+    noMatch: 'Tidak ada kecamatan yang cocok dengan pencarian itu.',
+    kindKota: 'Kota', kindKab: 'Kabupaten', kindCapital: 'ibu kota {name}',
+    loadError: 'Gagal memuat data kualitas udara: {msg}',
+    geomError: 'Gagal memuat peta: {msg}',
+    offline: 'Luring',
+    heroSubTemplate: '{kec} kecamatan · {kab} kabupaten/kota · prakiraan kesehatan 24 jam',
+    heroSubCampus: '{nodes} sensor · {live} mengirim sekarang · {desa} desa di sekitar UGM',
+    staleNote: 'Menampilkan data tersimpan terakhir — data langsung tidak tersedia.',
+    cat_good: 'Baik', cat_moderate: 'Sedang', cat_unhealthy_sensitive: 'Tidak sehat bagi kelompok rentan',
+    cat_unhealthy: 'Tidak sehat', cat_very_unhealthy: 'Sangat tidak sehat', cat_hazardous: 'Berbahaya',
+    catShort_good: 'Baik', catShort_moderate: 'Sedang', catShort_unhealthy_sensitive: 'Kelompok rentan',
+    catShort_unhealthy: 'Tidak sehat', catShort_very_unhealthy: 'Sangat tidak sehat', catShort_hazardous: 'Berbahaya',
+    zoneLabel: 'Zona udara {letter}',
+    g_good: {headline:'Udara bersih — hari yang baik untuk bermain di luar.', all:'Kualitas udara berisiko sangat kecil. Aktivitas di luar ruangan aman seperti biasa.', sensitive:'Anak-anak, orang lanjut usia, dan penderita asma tidak perlu tindakan khusus.', actions:['Buka jendela agar udara segar masuk','Bermain dan berolahraga di luar aman','Tidak perlu memakai masker']},
+    g_moderate: {headline:'Udara cukup baik, hanya sedikit orang yang mungkin terganggu.', all:'Udara masih dapat diterima bagi sebagian besar orang. Bila Anda mudah terganggu, kurangi aktivitas berat di luar.', sensitive:'Penderita asma atau gangguan jantung sebaiknya membawa obat saat berjalan jauh.', actions:['Kelompok rentan: kurangi olahraga berat di luar','Buka jendela pagi hari saat udara paling bersih','Perhatikan batuk atau mata perih']},
+    g_unhealthy_sensitive: {headline:'Kelompok rentan sebaiknya mengurangi kegiatan di luar.', all:'Anak-anak, orang lanjut usia, dan penderita gangguan jantung atau paru-paru sebaiknya membatasi aktivitas berat di luar ruangan.', sensitive:'Pindahkan bermain dan olahraga ke dalam ruangan, atau ke taman yang jauh dari jalan ramai. Tutup jendela saat jam sibuk.', actions:['Pakai masker N95/KN95 bila harus lama di luar','Hindari lari di luar, pilih olahraga dalam ruangan','Nyalakan penyaring udara bila punya']},
+    g_unhealthy: {headline:'Semua orang bisa terdampak — kurangi waktu di luar.', all:'Semua orang sebaiknya membatasi aktivitas berat di luar ruangan. Kelompok rentan sebaiknya menghindarinya.', sensitive:'Tetap di dalam ruangan dengan udara tersaring. Simpan obat di dekat Anda dan hindari jalan ramai pada jam sibuk.', actions:['Pakai masker N95 yang rapat di luar','Tutup jendela dan pintu, rapatkan celah','Jangan membakar sampah atau obat nyamuk di dalam']},
+    g_very_unhealthy: {headline:'Peringatan kesehatan — hindari kegiatan di luar.', all:'Semua orang sebaiknya menghindari aktivitas berat di luar ruangan.', sensitive:'Tetap di dalam ruangan dengan udara tersaring. Temui dokter bila terasa sesak napas.', actions:['Di dalam ruangan, idealnya di satu ruangan berpenyaring','Nyalakan penyaring udara dengan kekuatan penuh','Masker N95 wajib bila harus keluar']},
+    g_hazardous: {headline:'Kondisi darurat — tetap di dalam ruangan.', all:'Semua orang sebaiknya menghindari seluruh aktivitas fisik di luar ruangan.', sensitive:'Risiko besar gangguan kesehatan serius. Ikuti arahan darurat setempat.', actions:['Jangan keluar bila tidak mendesak','Rapatkan jendela, nyalakan penyaring tanpa henti','Cari bantuan medis bila nyeri dada atau sangat sesak']},
+    aqiLevels: {good:'Udara baik', moderate:'Udara cukup', unhealthy_sensitive:'Kurang baik untuk kelompok rentan', unhealthy:'Udara tidak sehat', very_unhealthy:'Udara sangat tidak sehat', hazardous:'Udara berbahaya'}
+  }
+};
+
+let LANG = 'en';
+const t = (key, vars) => {
+  let s = (I18N[LANG] && I18N[LANG][key]);
+  if(s === undefined) s = (I18N.en[key] !== undefined ? I18N.en[key] : key);
+  if(vars && typeof s === 'string'){
+    Object.keys(vars).forEach(k => { s = s.replaceAll('{' + k + '}', vars[k]); });
+  }
+  return s;
+};
+/* guidance lives in the dictionary so switching language needs no refetch */
+function guideFor(category){
+  const key = 'g_' + category;
+  const g = I18N[LANG][key] || I18N.en[key];
+  return g ? {headline:g.headline, general:g.all, sensitive:g.sensitive, actions:g.actions} : null;
+}
+/* Node names and siting notes are data, not dictionary strings, so they arrive
+   in both languages from the API and are picked here. Falls back to English if
+   the Indonesian label is missing, rather than showing an empty line. */
+const nodeName = n => (LANG === 'id' && n.name_id) ? n.name_id : n.name;
+const nodeKind = n => (LANG === 'id' && n.kind_id) ? n.kind_id : n.kind;
+const catLabel = (category, short) =>
+  t((short ? 'catShort_' : 'cat_') + category) || category;
+
+/* zone names arrive from the API as "Air zone A"; render them in the UI language */
+function zoneLabel(zone){
+  if(!zone) return '—';
+  const m = /^Air zone ([A-Z]+)$/.exec(zone.label || '');
+  return m ? t('zoneLabel', {letter: m[1]}) : (zone.label || '—');
+}
+
+function applyStaticText(){
+  document.documentElement.lang = LANG;
+  document.title = t('docTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  const sc = document.getElementById('searchClear');
+  if(sc) sc.setAttribute('aria-label', t('clearSearch'));
+}
+
+function setLang(lang, silent){
+  LANG = (lang === 'id') ? 'id' : 'en';
+  try{ localStorage.setItem('nafas-lang', LANG); }catch(e){}
+  document.querySelectorAll('#langSeg button').forEach(b=>b.classList.toggle('on', b.dataset.lang===LANG));
+  applyStaticText();
+  if(S.data){
+    renderKPIs(); renderKabTable(); renderKecTable(); renderZones();
+    renderLegend(); drawMap(); renderFocus(); renderChart(); renderForecast();
+    renderSourceList(); updateKeyBox();
+    if(S.filter.trim()) renderResults();
+  }
+  if(!silent) hideTip();
+}
+</script>
+<script>
+/* ============================ palette & utils ============================ */
+const CAT = {
+  good:                {c:'#06d681', bg:'#e4f9ef', ink:'#04563a', key:'good'},
+  moderate:            {c:'#ffb43c', bg:'#fff4e2', ink:'#7a4c00', key:'moderate'},
+  unhealthy_sensitive: {c:'#f97316', bg:'#ffede2', ink:'#7a3300', key:'unhealthy_sensitive'},
+  unhealthy:           {c:'#e5484d', bg:'#fde7e8', ink:'#7d1418', key:'unhealthy'},
+  very_unhealthy:      {c:'#8b5cf6', bg:'#f1eafe', ink:'#4a2a86', key:'very_unhealthy'},
+  hazardous:           {c:'#7f1d1d', bg:'#f6e3e3', ink:'#4a0f0f', key:'hazardous'}
+};
+const BANDS = [[0,'good'],[50,'moderate'],[100,'unhealthy_sensitive'],[150,'unhealthy'],[200,'very_unhealthy'],[300,'hazardous']];
+const bandOf = a => (BANDS.filter(b=>a>b[0]).pop() || BANDS[0])[1];
+const catOf  = a => CAT[bandOf(a)];
+
+const S = {data:null, geo:null, level:'kecamatan', selectedKec:null, selectedKab:null, metric:'aqi', filter:'',
+           campusZoom:null};   /* null = whole campus; else [x,y,w,h] in campus units */
+const fmt = (v,d=0)=> v==null? '—' : Number(v).toLocaleString(LANG==='id'?'id-ID':'en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc = s => String(s??'').replace(/[<>&"]/g, c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+const $ = id => document.getElementById(id);
+const clock = tstr => LANG==='id' ? tstr.replace(':', '.') : tstr;
+
+/* Time labels must never imply a timezone they do not have. The provider's
+   hourly stamps are exchangeable between UTC and WIB, and a bare "06:00" reads
+   as local time -- which is how a 13:00 afternoon value gets mistaken for dawn.
+   Returns {time, zone} so the caller can print the offset when it is known. */
+function stampInfo(iso, assumeLocal){
+  if(!iso || iso.length < 16) return {time: clock((iso||'').slice(11,16)), zone:''};
+  const hhmm = clock(iso.slice(11,16));
+  const off = iso.slice(19);                       // +07:00 / Z when present
+  if(off && off !== '') {
+    const m = off.match(/^([+-])(\d{2}):?(\d{2})?/);
+    if(m){
+      const mins = parseInt(m[2],10)*60 + parseInt(m[3]||'0',10);
+      if(m[1]==='-') return {time: hhmm, zone:'UTC'};
+      return {time: hhmm, zone: mins===420 ? 'WIB' : 'UTC+'+m[2]};
+    }
+    if(off[0]==='Z') return {time: hhmm, zone:'UTC'};
+  }
+  // no offset in the stamp: label it rather than pretend
+  return {time: hhmm, zone: assumeLocal ? 'WIB' : 'UTC'};
+}
+/* Our own backend asks for timezone=Asia/Jakarta, so these stamps ARE local
+   time -- label them WIB explicitly instead of leaving a bare hour that any
+   reader will assume is their own clock. */
+const axisLabel = iso => {
+  const {time, zone} = stampInfo(iso, true);
+  return zone ? `${time} ${zone}` : time;
+};
+
+/* ============================ map ============================ */
+async function loadGeometry(){
+  const r = await fetch('/static/data/diy.json');
+  if(!r.ok) throw new Error('geometry '+r.status);
+  S.geo = await r.json();
+  // the campus view is the same projection, zoomed. Loaded lazily and allowed
+  // to fail: without it the local source can still render every panel but the map.
+  try{
+    const c = await fetch('/static/data/campus.json');
+    if(c.ok) S.campus = await c.json();
+  }catch(e){ /* map falls back to the province view */ }
+  drawMap();
+}
+
+/* map fills mix the category colour into white: readable at a glance without
+   shouting, and still lets the white district strokes do the shaping */
+function aqiFillOf(aqi){
+  if(aqi==null) return '#eef2ef';
+  const hex = catOf(aqi).c.replace('#','');
+  const r=parseInt(hex.slice(0,2),16), g=parseInt(hex.slice(2,4),16), bl=parseInt(hex.slice(4,6),16);
+  const mix = 0.62;
+  const m = c => Math.round(255 + (c-255)*mix);
+  return `rgb(${m(r)},${m(g)},${m(bl)})`;
+}
+
+/* The local sensor network lives inside a 3 x 3 km box, so the province map is
+   the wrong instrument for it: at that zoom UGM is a single pixel. When the
+   source is local, swap in the campus geometry -- real building footprints,
+   real roads, the campus outline, and dashed desa boundaries -- and draw the
+   nodes themselves as the units of interest. There are deliberately no lines
+   between faculties: UGM is one continuous campus, and splitting it would
+   suggest a division that does not exist. The only internal lines are the
+   administrative boundaries between the four villages that touch it. */
+function drawCampusMap(){
+  const c = S.campus, d = S.data, svg = $('map');
+  if(!c || !c.campus) return;
+  const [vw, vh] = c.viewBox;
+  // zoom window: the whole campus, or the region the user has zoomed into.
+  // Both the geometry and the nodes use the same units, so this is just a
+  // different viewBox -- no reprojection, no second coordinate system.
+  const [zx, zy, zw, zh] = S.campusZoom || [0, 0, vw, vh];
+
+  const villageFills = (c.villages || []).map(v =>
+    v.paths.map(p => `<path class="desa" d="${p}"></path>`).join('')
+  ).join('');
+
+  const villageEdges = (c.villages || []).map(v =>
+    v.paths.map(p => `<path class="desa-line" d="${p}"></path>`).join('')
+  ).join('');
+
+  const labels = (c.villages || []).filter(v => v.label && v.label_visible !== false)
+    .map(v => `<text class="desa-name" x="${v.label[0]}" y="${v.label[1]}"
+        text-anchor="middle">${esc(v.name.toUpperCase())}</text>`).join('');
+
+  const roads = `<path class="road-minor" d="${c.road_minor}"></path>
+                 <path class="road-major" d="${c.road_major}"></path>`;
+
+  const buildings = `<path class="bldg" d="${c.buildings}"></path>`;
+
+  // a soft wash under the whole campus, so the boundary reads as the edge of a
+  // place rather than a stray line, and the buildings sit on white
+  const glowMarkup = `<path class="campus-glow" d="${c.campus.path}"></path>`;
+  const ugm = `<path class="campus-area" d="${c.campus.path}"></path>`;
+
+  // Nodes: the only direct measurements on this map, so they carry the reading
+  // and a halo whose size is constant in campus units (about 60 m across).
+  // A marker is a label, not a measurement of size: it must stay the same size
+  // on screen however far the user has zoomed in. Everything about it is
+  // therefore multiplied by the zoom ratio, which is 1 at whole-campus scale.
+  const sc = zw / vw;
+  const rDot = 13 * sc, rHalo = 25 * sc, rIn = rDot - 3.2 * sc;
+  const nodes = (d?.nodes || []).map(n=>{
+    const [x, y] = projNode(n);
+    const col = catOf(n.aqi).c;
+    const live = n.live ? '' : ' stale';
+    const sel = S.selectedNode === n.node_id ? ' sel' : '';
+    return `<g class="node${live}${sel}" data-node="${n.node_id}">
+        <circle class="halo" cx="${x}" cy="${y}" r="${rHalo.toFixed(2)}" fill="${col}" opacity=".16"></circle>
+        <circle cx="${x}" cy="${y}" r="${rDot.toFixed(2)}" fill="${col}" stroke="#fff" stroke-width="${(3.6*sc).toFixed(2)}"></circle>
+        <text x="${x}" y="${(y + 4.6*sc).toFixed(1)}" text-anchor="middle"
+          style="font-size:${(13.5*sc).toFixed(2)}px">${n.aqi}</text>
+      </g>`;
+  }).join('');
+
+  svg.setAttribute('viewBox', `${zx} ${zy} ${zw} ${zh}`);
+  svg.innerHTML = `${glowMarkup}${villageFills}${roads}${buildings}${ugm}${villageEdges}${labels}${nodes}`;
+  bindCampusPanZoom(svg, [vw, vh]);
+
+  svg.querySelectorAll('[data-node]').forEach(g=>{
+    g.addEventListener('click', ev=>{ ev.stopPropagation(); selectNode(g.dataset.node); });
+    g.addEventListener('mousemove', ev=>{
+      const n = (d?.nodes||[]).find(x=>x.node_id===g.dataset.node);
+      if(n) showNodeTip(ev, n);
+    });
+    g.addEventListener('mouseleave', hideTip);
+  });
+
+}
+
+/* Pan and zoom for the campus view. The FMIPA nodes are 60-200 m apart, which
+   at whole-campus scale is 25-90 px: the labels collide no matter how small the
+   type gets. Zooming is the honest fix -- it keeps every measurement where it
+   actually is instead of nudging a dot away from its building. */
+function bindCampusPanZoom(svg, full){
+  const [vw, vh] = full;
+  const clamp = () => {
+    if(!S.campusZoom) return;
+    let [x, y, w, h] = S.campusZoom;
+    w = Math.min(Math.max(w, vw / 8), vw);
+    h = w * (vh / vw);
+    x = Math.min(Math.max(x, -w * 0.15), vw - w * 0.85);
+    y = Math.min(Math.max(y, -h * 0.15), vh - h * 0.85);
+    S.campusZoom = [x, y, w, h];
+  };
+  svg.onwheel = ev => {
+    ev.preventDefault();
+    const r = svg.getBoundingClientRect();
+    const fx = (ev.clientX - r.left) / r.width;
+    const fy = (ev.clientY - r.top) / r.height;
+    const cur = S.campusZoom || [0, 0, vw, vh];
+    const factor = ev.deltaY > 0 ? 1.18 : 1 / 1.18;
+    const w = Math.min(Math.max(cur[2] * factor, vw / 8), vw);
+    const h = w * (vh / vw);
+    // keep the point under the cursor fixed
+    const px = cur[0] + fx * cur[2], py = cur[1] + fy * cur[3];
+    S.campusZoom = [px - fx * w, py - fy * h, w, h];
+    clamp();
+    drawCampusMap();
+  };
+  let drag = null;
+  svg.onpointerdown = ev => {
+    if(ev.target.closest('[data-node]')) return;      // a click is a selection
+    drag = {x: ev.clientX, y: ev.clientY, vb: [...(S.campusZoom || [0, 0, vw, vh])]};
+    svg.setPointerCapture(ev.pointerId);
+    svg.style.cursor = 'grabbing';
+  };
+  svg.onpointermove = ev => {
+    if(!drag) return;
+    const r = svg.getBoundingClientRect();
+    const dx = (ev.clientX - drag.x) / r.width * drag.vb[2];
+    const dy = (ev.clientY - drag.y) / r.height * drag.vb[3];
+    S.campusZoom = [drag.vb[0] - dx, drag.vb[1] - dy, drag.vb[2], drag.vb[3]];
+    clamp();
+    drawCampusMap();
+  };
+  const stop = () => { drag = null; svg.style.cursor = ''; };
+  svg.onpointerup = stop;
+  svg.onpointercancel = stop;
+  svg.style.cursor = S.campusZoom ? 'grab' : 'default';
+  svg.style.touchAction = 'none';
+}
+
+/* one button, only when there is something to reset */
+function renderCampusButtons(){
+  const wrap = document.querySelector('.map-wrap');
+  if(!wrap) return;
+  let b = document.getElementById('campusReset');
+  if(!S.campusZoom){ if(b) b.remove(); return; }
+  if(!b){
+    b = document.createElement('button');
+    b.id = 'campusReset';
+    b.className = 'campus-reset';
+    b.type = 'button';
+    b.addEventListener('click', () => { S.campusZoom = null; drawCampusMap(); });
+    wrap.appendChild(b);
+  }
+  b.textContent = t('campusReset');
+}
+
+function showNodeTip(ev, n){
+  const tip = $('tip');
+  const wrap = document.querySelector('.map-wrap').getBoundingClientRect();
+  tip.innerHTML = `<b>${esc(nodeName(n))}</b><br>
+    PM2.5 ${n.pm2_5_dry!=null? n.pm2_5_dry.toFixed(1):'—'} \u00b5g/m\u00b3 \u00b7 AQI ${n.aqi}<br>
+    <span class="sm">${esc(n.ts)}${n.live?'':' \u00b7 stale'}</span>`;
+  tip.style.left = (ev.clientX - wrap.left) + 'px';
+  tip.style.top  = (ev.clientY - wrap.top) + 'px';
+  tip.classList.add('show');
+}
+
+/* Selecting a node shows that node's own card: its raw values, its calibration
+   state, and its history -- not an interpolated area. */
+function selectNode(nodeId){
+  S.selectedNode = nodeId;
+  const n = (S.data?.nodes||[]).find(x=>x.node_id===nodeId);
+  if(n){
+    // a node belongs to a ring; keep the ring selected too so the panels agree
+    const ring = (S.data.kabupaten||[]).find(k=>k.slug===n.area);
+    S.selectedKab = ring ? ring.slug : null;
+    S.selectedKec = null;
+  }
+  drawMap(); renderFocus(); renderChart(); renderForecast(); renderZones();
+}
+
+function projNode(n){
+  // The campus geometry is baked into its own unit space by
+  // tools/build_campus.py: x = (lon - lon0) * cos(lat0) * k + pad, and
+  // y = (lat1 - lat) * k + pad. Reproduce that exactly here, with the same
+  // cos(lat) factor on longitude only -- a lat0 factor on y would stretch the
+  // campus north-south and drift the nodes off their buildings.
+  const b = S.campus.bounds;
+  const x = (n.lon - b.lon0) * b.coslat * b.k + b.pad;
+  const y = (b.lat1 - n.lat) * b.k + b.pad;
+  return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+}
+
+function drawMap(){
+  const g = S.geo, svg = $('map');
+  if(!g) return;
+
+  if(S.data && S.data.source_id === 'local' && S.campus){
+    drawCampusMap();
+    return;
+  }
+  const vb = g.focusBox || [0,0,g.viewBox[0],g.viewBox[1]];
+  svg.setAttribute('viewBox', vb.join(' '));
+
+  const d = S.data;
+  const kecBySlug = d ? Object.fromEntries(d.kecamatan.map(k=>[k.slug,k])) : {};
+  const kabByCode = d ? Object.fromEntries(d.kabupaten.map(k=>[k.code,k])) : {};
+
+  let shapes = '', pins = '', kabLines = '';
+
+  if(S.level === 'kecamatan'){
+    shapes = g.kecamatan.map(k=>{
+      const row = kecBySlug[k.slug];
+      const aqi = row ? row.aqi : null;
+      const sel = S.selectedKec === k.id ? ' sel' : '';
+      return `<path class="dist${sel}" data-kec="${k.id}" d="${k.path}"
+        fill="${aqiFillOf(aqi)}" stroke="${aqi==null?'#fff':catOf(aqi).c}"></path>`;
+    }).join('');
+    kabLines = g.kabupaten.map(k=>`<path class="kab-line" d="${k.path}"></path>`).join('');
+    if(S.selectedKec){
+      const k = g.kecamatan.find(x=>x.id===S.selectedKec);
+      const row = kecBySlug[k?.slug];
+      if(k && row){
+        pins = `<g class="pin"><circle cx="${k.centroid[0]}" cy="${k.centroid[1]}" r="15"/>
+          <text x="${k.centroid[0]}" y="${k.centroid[1]+3.5}" text-anchor="middle">${row.aqi}</text></g>`;
+      }
+    }
+  } else {
+    shapes = g.kabupaten.map(k=>{
+      const row = kabByCode[k.code];
+      const aqi = row ? row.aqi : null;
+      const sel = S.selectedKab === k.slug ? ' sel' : '';
+      return `<path class="dist${sel}" data-kab="${k.slug}" d="${k.path}"
+        fill="${aqiFillOf(aqi)}" stroke="${aqi==null?'#fff':catOf(aqi).c}"></path>`;
+    }).join('');
+    if(S.data){
+      pins = g.kabupaten.map(k=>{
+        const row = kabByCode[k.code];
+        if(!row) return '';
+        return `<g class="pin"><circle cx="${k.centroid[0]}" cy="${k.centroid[1]}" r="16"/>
+          <text x="${k.centroid[0]}" y="${k.centroid[1]+3.5}" text-anchor="middle">${row.aqi}</text>
+          <text x="${k.centroid[0]}" y="${k.centroid[1]+30}" text-anchor="middle"
+            style="font-size:11px;font-weight:700;stroke-width:3.2px">${esc(row.name.replace('Kota ',''))}</text></g>`;
+      }).join('');
+    }
+  }
+
+  svg.innerHTML = `<path class="ctx" d="${g.context}"></path>${shapes}${kabLines}${pins}`;
+
+  svg.querySelectorAll('[data-kec]').forEach(p=>{
+    p.addEventListener('click', ()=>selectKec(p.dataset.kec));
+    p.addEventListener('mousemove', ev=>showTip(ev, kecBySlug[findKec(p.dataset.kec)?.slug]));
+    p.addEventListener('mouseleave', hideTip);
+  });
+  svg.querySelectorAll('[data-kab]').forEach(p=>{
+    p.addEventListener('click', ()=>{ selectKab(p.dataset.kab); });
+    p.addEventListener('mousemove', ev=>showTip(ev, kabByCode[findKab(p.dataset.kab)?.code]));
+    p.addEventListener('mouseleave', hideTip);
+  });
+}
+const findKec = id => (S.geo?.kecamatan||[]).find(k=>k.id===id);
+const findKab = slug => (S.geo?.kabupaten||[]).find(k=>k.slug===slug);
+
+function showTip(ev, row){
+  if(!row){ hideTip(); return; }
+  const tip = $('tip');
+  const wrap = document.querySelector('.map-wrap').getBoundingClientRect();
+  tip.innerHTML = `<b>${esc(row.name)}</b><br>
+    AQI ${row.aqi} · ${esc(catLabel(row.category))}<br>
+    <span class="sm">${row.kabupaten? esc(row.kabupaten)+' · ':''}${t('colHealth').toLowerCase()} ${Math.round(row.score)}</span>`;
+  tip.style.left = (ev.clientX - wrap.left) + 'px';
+  tip.style.top  = (ev.clientY - wrap.top) + 'px';
+  tip.classList.add('show');
+}
+function hideTip(){ $('tip').classList.remove('show'); }
+
+/* ============================ selection ============================ */
+function selectKec(id){
+  S.selectedKec = id;
+  const k = S.data.kecamatan.find(x=>x.id===id);
+  S.selectedKab = k ? (S.data.kabupaten.find(b=>b.code===k.kab_code)?.slug || null) : null;
+  drawMap(); renderKecTable(); renderKabTable(); renderZones(); renderFocus(); renderChart(); renderForecast();
+  if(window.matchMedia('(max-width:1180px)').matches){
+    $('detail-card').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+}
+function selectKab(slug){
+  S.selectedKab = slug;
+  S.selectedKec = null;
+  drawMap(); renderKabTable(); renderKecTable(); renderZones(); renderFocus(); renderChart(); renderForecast();
+}
+
+function subject(){
+  const node = nodeSubject();
+  if(node){
+    // a node is a single instrument: it has its own measurements, not a zone
+    const ring = S.data.kabupaten.find(k=>k.slug===node.area);
+    return {kind:'node', row:node, zone:ring, history:ring?.history,
+            forecast:ring?.forecast};
+  }
+  if(S.selectedKec){
+    const k = S.data.kecamatan.find(x=>x.id===S.selectedKec);
+    if(k){
+      const zone = S.data.zones.find(z=>z.id===k.zone_id);
+      return {kind:'kec', row:k, zone, history:zone?.history, forecast:zone?.forecast};
+    }
+  }
+  if(S.selectedKab){
+    const b = S.data.kabupaten.find(x=>x.slug===S.selectedKab);
+    if(b){
+      // on the campus map the rings are the zones, so a ring is its own zone
+      const zone = S.data.source_id === 'local'
+        ? S.data.zones.find(z=>z.id===b.slug || z.id===b.code)
+        : S.data.zones.find(z=>z.id===b.zone_id);
+      return {kind:'kab', row:b, zone, history:b.history, forecast:b.forecast};
+    }
+  }
+  const b = S.data.kabupaten[0];
+  const zone = S.data.zones.find(z=>z.id===b.zone_id);
+  return {kind:'kab', row:b, zone, history:b.history, forecast:b.forecast};
+}
+
+/* ============================ KPI ============================ */
+function renderKPIs(){
+  const s = S.data.summary;
+  const worst = s.worst, best = s.best;
+  // on the campus map the unit of the average is a sensor, not a sub-district
+  const local = S.data.source_id === 'local';
+  const items = local ? [
+    {cls:'tint', k:t('kpiNetwork'), v:fmt(s.avg_aqi),
+     n:`${esc(catLabel(s.category))} · ${t('kpiNodeCount',{n:s.node_count||s.kecamatan_count})}`,
+     tip:t('aqiBasisNote')},
+    {cls:'dark', k:t('kpiAvgScore'), v:fmt(s.avg_score,1), n:t('kpiScoreNote')},
+    {cls:'', k:t('kpiCleanestNode'), v:best? ((LANG==='id'&&best.name_id)||best.name) : '—',
+     n:best? t('kpiNodeSub',{aqi:best.aqi, area:best.area||''}) : ''},
+    {cls:'', k:t('kpiWorstNode'), v:worst? ((LANG==='id'&&worst.name_id)||worst.name) : '—',
+     n:worst? t('kpiNodeSub',{aqi:worst.aqi, area:worst.area||''}) : ''}
+  ] : [
+    {cls:'tint', k:t('kpiAvgAqi'), v:fmt(s.avg_aqi),
+     n:`${esc(catLabel(s.category))} · ${t('kpiSubNote',{n:s.kecamatan_count})}`,
+     tip:t('aqiBasisNote')},
+    {cls:'dark', k:t('kpiAvgScore'), v:fmt(s.avg_score,1), n:t('kpiScoreNote')},
+    {cls:'', k:t('kpiCleanest'), v:best? best.name : '—',
+     n:best? `AQI ${best.aqi} · ${esc(best.kabupaten)}` : ''},
+    {cls:'', k:t('kpiWorst'), v:worst? worst.name : '—',
+     n:worst? `AQI ${worst.aqi} · ${esc(worst.kabupaten)}` : ''}
+  ];
+  const small = (v)=> v && v.length>11 ? 'font-size:19px' : '';
+  $('kpis').innerHTML = items.map(i=>`
+    <div class="kpi ${i.cls}"${i.tip? ` title="${esc(i.tip)}"`:''}>
+      <div class="k">${i.k}</div>
+      <div class="v" style="${small(i.v)}">${esc(i.v)}</div>
+      <div class="n">${i.n}</div>
+    </div>`).join('');
+}
+
+/* ============================ focus panel ============================ */
+function segmentedGauge(score, color){
+  const total = 44, filled = Math.round(score/100*total);
+  const R = 60, cx = 73, cy = 73;
+  let ticks = '';
+  for(let i=0;i<total;i++){
+    const a0 = (i/total)*Math.PI*2 - Math.PI/2;
+    const r0 = R-9, r1 = R;
+    const x1 = cx + Math.cos(a0)*r0, y1 = cy + Math.sin(a0)*r0;
+    const x2 = cx + Math.cos(a0)*r1, y2 = cy + Math.sin(a0)*r1;
+    ticks += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}"
+      stroke="${i<filled?color:'#e8eee9'}" stroke-width="7" stroke-linecap="round"/>`;
+  }
+  return `<svg width="146" height="146" viewBox="0 0 146 146">${ticks}</svg>`;
+}
+
+/* What the right-hand panels are currently describing: a selected node, else a
+   selected kecamatan, else a selected ring, else the region. */
+function nodeSubject(){
+  if(!S.data || S.data.source_id !== 'local' || !S.selectedNode) return null;
+  return (S.data.nodes||[]).find(n=>n.node_id===S.selectedNode) || null;
+}
+
+/* A node card is deliberately different from an area card: it shows what the
+   instrument measured, what was corrected, and what cannot be known. The MQ-135
+   is shown as a relative index with its calibration stated, because presenting
+   it as a ug/m3 figure would be inventing a unit the sensor cannot deliver. */
+function renderNodeFocus(n){
+  const cat = CAT[catOf(n.aqi).key];
+  const liveBadge = n.live
+    ? `<span class="badge live">${esc(t('nodeLive'))}</span>`
+    : `<span class="badge stale">${esc(t('nodeStale'))}</span>`;
+  const row = (label, value) =>
+    `<div class="kv-row"><span>${label}</span><b>${value}</b></div>`;
+  const mqLine = n.mq135_index!=null
+    ? `${n.mq135_index.toFixed(2)}× <span class="sm">${esc(t('nodeMqBase'))}</span>`
+    : `<span class="sm">${esc(t('nodeMqMissing'))}</span>`;
+
+  $('focus').innerHTML = `
+    <div class="focus-head">
+      <div>
+        <div class="focus-name">${esc(nodeName(n))}</div>
+        <div class="focus-meta">${esc(t('ring_' + n.area))} · ${esc(nodeKind(n)||'')}</div>
+      </div>
+      ${liveBadge}
+    </div>
+    <div class="focus-body">
+      <div class="gauge">
+        ${segmentedGauge(n.score, cat.c)}
+        <div class="gc">
+          <div class="gv" style="color:${cat.ink}">${Math.round(n.score)}</div>
+          <div class="gl">${t('healthScore')}</div>
+        </div>
+      </div>
+      <div class="kv">
+        ${row(t('colAqi'), `${n.aqi} <span class="sm">${esc(t('nodeAqiNow'))}</span>`)}
+        ${row(t('labelDriver'), 'PM2.5')}
+        ${row('PM2.5', (n.pm2_5_dry!=null? n.pm2_5_dry.toFixed(1):'—') + ' \u00b5g/m\u00b3')}
+        ${(n.pm2_5_raw!=null && n.pm2_5_dry!=null && Math.abs(n.pm2_5_raw - n.pm2_5_dry) > 0.05)
+          ? row(t('nodeRawPm'), n.pm2_5_raw.toFixed(1)+' \u00b5g/m\u00b3') : ''}
+        ${row(t('nodeRh'), n.rh_pct!=null? Math.round(n.rh_pct)+' %':'—')}
+        ${row(t('nodeTemp'), n.temp_c!=null? n.temp_c.toFixed(1)+' \u00b0C':'—')}
+        ${row('MQ-135', mqLine)}
+        ${row(t('nodeUpdated'), esc(n.ts))}
+      </div>
+    </div>
+    <div class="guide">
+      <div class="guide-h">${esc(t('nodeCorrection'))}</div>
+      <p class="guide-m">${esc(
+        (n.rh_pct!=null && n.rh_pct <= 50)
+          ? t('nodeNoCorrection', {v: n.pm2_5_dry!=null? n.pm2_5_dry.toFixed(1):'—',
+                                   rh: Math.round(n.rh_pct)})
+          : t('nodeCorrectionBody', {
+              raw: n.pm2_5_raw!=null? n.pm2_5_raw.toFixed(1):'—',
+              dry: n.pm2_5_dry!=null? n.pm2_5_dry.toFixed(1):'—',
+              rh:  n.rh_pct!=null? Math.round(n.rh_pct):'—'
+            })
+      )}</p>
+      <div class="guide-h" style="margin-top:12px">${esc(t('nodeMqTitle'))}</div>
+      <p class="guide-m">${esc(t('nodeMqBody'))}</p>
+      <div class="chips">
+        <span class="chip">${esc(t('nodeChipPms'))}</span>
+        <span class="chip">${esc(t('nodeChipMq'))}</span>
+        <span class="chip">${esc(t('nodeChipDht'))}</span>
+      </div>
+    </div>`;
+}
+
+function renderFocus(){
+  const {row, zone, kind} = subject();
+  if(!row) return;
+  if(kind==='node'){ renderNodeFocus(row); return; }
+  const cat = CAT[row.category];
+  const meta = S.data.source_id === 'local' && kind === 'kab'
+    ? `${esc(t('ring_' + row.slug))} · ${esc(t('ringNote_' + row.slug))}`
+    : kind==='kec'
+      ? `${esc(row.kabupaten)}`
+      : `${t(row.kind==='kota'?'kindKota':'kindKab')} · ${t('kindCapital',{name:esc(row.capital)})}`;
+  const g = guideFor(row.category) || row.guidance;
+  const pols = [['pm2_5','PM2.5',60],['pm10','PM10',120],['nitrogen_dioxide','NO₂',80],
+                ['ozone','O₃',100],['sulphur_dioxide','SO₂',40],['carbon_monoxide','CO',2000]];
+
+  $('focus').innerHTML = `
+    <div class="focus-head">
+      <div>
+        <div class="focus-name">${esc(S.data.source_id === 'local' && kind === 'kab'
+            ? t('ring_' + row.slug) : row.name)}</div>
+        <div class="focus-meta">${meta}</div>
+      </div>
+      <div class="badge" style="background:${cat.bg};color:${cat.ink}">${esc(catLabel(row.category))}</div>
+    </div>
+
+    <div class="gauge-row">
+      <div class="gauge">
+        ${segmentedGauge(row.score, cat.c)}
+        <div class="gc">
+          <div class="gv" style="color:${cat.ink}">${Math.round(row.score)}</div>
+          <div class="gl">${t('healthScore')}</div>
+        </div>
+      </div>
+      <div class="kv">
+        <div class="kv-row"><span>${t('labelAqi')}</span><b style="color:${cat.ink}">${row.aqi}
+          <i style="font-style:normal;font-weight:600;font-size:9.5px;color:var(--faint)">${t('aqiBasisNoteShort')}</i></b></div>
+        ${row.aqi_now!=null && row.aqi_now!==row.aqi ? `
+        <div class="kv-row"><span>${t('labelAqiNow')}</span><b>${row.aqi_now}</b></div>`:''}
+        ${row.aqi_raw_24h!=null && row.aqi_raw_24h!==row.aqi ? `
+        <div class="kv-row"><span>${t('labelAqiAllDay')}</span><b style="color:var(--muted)">${row.aqi_raw_24h}</b></div>`:''}
+        <div class="kv-row"><span>${t('labelDriver')}</span><b>${esc(row.responsible_label)}</b></div>
+        <div class="kv-row"><span>${t('labelZone')}</span><b>${S.data.source_id === 'local'
+          ? (zone? esc(t('ring_' + zone.slug))+' · '+zone.member_count+' '+esc(t('nodesSuffix'))
+                  : esc(t('ring_' + (row.slug||''))))
+          : (zone? esc(zoneLabel(zone))+' · '+zone.member_count+' '+t('zoneSuffix') : '—')}</b></div>
+        <div class="kv-row"><span>${t('labelLimit')}</span><b>${
+          row.sensitive_safe_minutes>=480? t('noLimit') : t('minutes',{n:row.sensitive_safe_minutes})}</b></div>
+      </div>
+    </div>
+
+    <div class="advice">
+      <div class="h">${esc(g.headline)}</div>
+      <div class="r"><span class="tag a">${t('tagAll')}</span><span>${esc(g.general)}</span></div>
+      <div class="r"><span class="tag s">${t('tagSensitive')}</span><span>${esc(g.sensitive)}</span></div>
+      <div class="chips">${g.actions.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+    </div>
+
+    <div style="margin-top:16px">
+      <div class="card-t" style="font-size:11.5px">${t('pollutants')} <span style="color:var(--faint);font-weight:500">µg/m³ · ${t('labelAqiNow').toLowerCase()}</span></div>
+      <div style="display:grid;gap:9px;margin-top:11px">
+        ${pols.map(([k,label,ref])=>{
+          // a local node only measures particulates; the gases it does not
+          // measure are drawn as absent rather than as zero
+          const v = (row.pollutants||{})[k], si = (row.sub_indices||{})[k];
+          // width tracks each pollutant's share of the unhealthy threshold, so a
+          // harmless 850 ug/m3 of CO no longer looks worse than a bad PM2.5 day
+          const w = si==null?0:Math.min(100, si/150*100);
+          const cc = si==null? '#d8e0da' : catOf(si).c;
+          return `<div style="display:grid;grid-template-columns:58px 1fr 46px;gap:9px;align-items:center;font-size:11px">
+            <span style="color:var(--muted);font-weight:600">${label}</span>
+            <span style="height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;display:block">
+              <i style="display:block;height:100%;width:${w}%;border-radius:3px;background:${cc}"></i></span>
+            <span class="num" style="text-align:right;font-weight:700">${v==null?'—':fmt(v,1)}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+
+  $('advTitle').textContent = `${row.name} · AQI ${row.aqi}`;
+  $('advBody').textContent = g.headline;
+}
+
+/* ============================ chart ============================ */
+function aqiFromPm(p){
+  const BP=[[0,12,0,50],[12.1,35.4,51,100],[35.5,55.4,101,150],[55.5,150.4,151,200],[150.5,250.4,201,300],[250.5,500.4,301,500]];
+  for(const [cl,ch,al,ah] of BP){ if(p<=ch) return al+(ah-al)*(p-cl)/(ch-cl); }
+  return 500;
+}
+function scoreFromAqi(a){
+  const B=[[0,50,88,100],[50,100,68,87],[100,150,48,67],[150,200,28,47],[200,300,8,27],[300,500,0,7]];
+  for(const [lo,hi,sLo,sHi] of B){ if(a<=hi) return sHi-(sHi-sLo)*(a-lo)/(hi-lo||1); }
+  return 0;
+}
+function smoothPath(pts){
+  if(pts.length<2) return '';
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for(let i=0;i<pts.length-1;i++){
+    const p0 = pts[i-1]||pts[i], p1 = pts[i], p2 = pts[i+1], p3 = pts[i+2]||p2;
+    const c1x = p1[0] + (p2[0]-p0[0])/6, c1y = p1[1] + (p2[1]-p0[1])/6;
+    const c2x = p2[0] - (p3[0]-p1[0])/6, c2y = p2[1] - (p3[1]-p1[1])/6;
+    d += `C${c1x.toFixed(1)} ${c1y.toFixed(1)},${c2x.toFixed(1)} ${c2y.toFixed(1)},${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+/* A history object can legitimately lack fields: a source with no hourly series
+   sends none, and the static build falls back to a placeholder. Normalise it
+   here instead of trusting the caller -- a missing array must not throw. */
+function safeHist(h){
+  const arr = v => Array.isArray(v) ? v : [];
+  return {time: arr(h && h.time), us_aqi: arr(h && h.us_aqi),
+          pm2_5: arr(h && h.pm2_5), from_model: !!(h && h.from_model)};
+}
+
+function renderChart(){
+  const {row, history, forecast, kind, zone} = subject();
+  const host = $('chart');
+  if(!row){ host.innerHTML=''; return; }
+  const m = S.metric;
+  const fc = forecast && forecast.ok ? forecast : null;
+  const hist = safeHist(history);
+
+  const W=760,H=250,PL=40,PR=14,PT=18,PB=28;
+  let hv,fv,lo,hi,yMax,unit;
+  if(m==='aqi'){
+    hv = hist.us_aqi.slice();
+    fv = fc? fc.aqi : [];
+    lo = fc? fc.lower_pm2_5.map(aqiFromPm) : [];
+    hi = fc? fc.upper_pm2_5.map(aqiFromPm) : [];
+    yMax = Math.max(60, ...hv.filter(v=>v!=null), ...fv); unit=t('unitAqi');
+    $('chartSub').textContent = t('trendSubAqi',{zone: zone? zoneLabel(zone)+' · ' : ''})
+      + ' · ' + t('axisZoneNote');
+  } else if(m==='pm25'){
+    hv = hist.pm2_5.slice();
+    fv = fc? fc.pm2_5 : [];
+    lo = fc? fc.lower_pm2_5 : []; hi = fc? fc.upper_pm2_5 : [];
+    yMax = Math.max(20, ...hv.filter(v=>v!=null), ...fv); unit=t('unitPm');
+    $('chartSub').textContent = t('trendSubPm');
+  } else {
+    hv = hist.us_aqi.map(a=>a==null?null:scoreFromAqi(a));
+    fv = fc? fc.health_score : [];
+    lo = fc? fc.lower_pm2_5.map(p=>scoreFromAqi(aqiFromPm(p))) : [];
+    hi = fc? fc.upper_pm2_5.map(p=>scoreFromAqi(aqiFromPm(p))) : [];
+    yMax = 100; unit=t('unitScore');
+    $('chartSub').textContent = t('trendSubScore',{name: row.name});
+  }
+  yMax = Math.ceil(yMax*1.18/10)*10;
+
+  if(!hv.some(v=>v!=null) && !fv.length){
+    host.innerHTML = `<div class="card-t" style="font-size:11.5px">${esc(t('trendTitle'))}</div>
+      <p style="font-size:11px;color:var(--muted);font-weight:500;margin-top:8px;line-height:1.5">
+        ${esc(t('noHistoryForSource'))}</p>`;
+    return;
+  }
+  if(hist.from_model){
+    // the chosen source has no history of its own, so this curve is the model's
+    $('chartSub').textContent = t('trendSubModel');
+  }
+  const nH = hv.length, nF = fv.length, n = nH+nF;
+  const X = i => PL + (W-PL-PR)*(n>1 ? i/(n-1) : 0);
+  const Y = v => PT + (H-PT-PB)*(1 - Math.min(v,yMax)/yMax);
+
+  const toPts = (arr, off) => arr.map((v,i)=> v==null? null : [X(i+off), Y(v)]).filter(Boolean);
+  const areaD = (loA,hiA,off)=>{
+    if(!loA.length) return '';
+    const top = hiA.map((v,i)=>[X(i+off),Y(v)]);
+    const bot = loA.map((v,i)=>[X(i+off),Y(v)]).reverse();
+    return smoothPath(top) + `L${bot.map(p=>p.map(x=>x.toFixed(1)).join(' ')).join('L')}Z`;
+  };
+
+  let bands='';
+  if(m==='aqi'){
+    [[0,50,'good'],[50,100,'moderate'],[100,150,'unhealthy_sensitive'],[150,200,'unhealthy'],[200,300,'very_unhealthy']]
+      .forEach(([a,b,key])=>{
+        if(a>=yMax) return;
+        const yT=Y(Math.min(b,yMax)), yB=Y(a);
+        bands += `<rect x="${PL}" y="${yT}" width="${W-PL-PR}" height="${Math.max(0,yB-yT)}" fill="${CAT[key].c}" opacity=".055"/>`;
+      });
+  }
+
+  let ticks='';
+  for(let ti=0;ti<=4;ti++){
+    const v=yMax*ti/4, yy=Y(v);
+    ticks += `<line class="gridline" x1="${PL}" y1="${yy.toFixed(1)}" x2="${W-PR}" y2="${yy.toFixed(1)}" stroke-dasharray="3 5"/>
+      <text class="axis" x="${PL-8}" y="${(yy+3).toFixed(1)}" text-anchor="end">${Math.round(v)}</text>`;
+  }
+  let xt='';
+  const times = [...(hist.time||[]), ...(fc? fc.times:[])];
+  times.forEach((ts,i)=>{ if(i%6!==0||i>=n) return;
+    const lab = axisLabel(ts);
+    xt += `<text class="axis" x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="middle">${esc(lab)}</text>`; });
+
+
+  const histPts = toPts(hv,0), futPts = toPts(fv,nH);
+  const nowX = X(Math.max(nH-1,0));
+  const nowVal = hv[nH-1];
+  const col = m==='score' ? '#118a4b' : (m==='pm25' ? '#075b67' : '#118a4b');
+  const trendKey = fc ? ({improving:'trendImproving', worsening:'trendWorsening', steady:'trendSteady'})[fc.trend] : null;
+
+  host.innerHTML = `
+  <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:2px;flex-wrap:wrap">
+    <span class="num" style="font-size:27px;font-weight:800;letter-spacing:-.04em">${Math.round(
+      m==='aqi' && row.aqi!=null ? row.aqi : (nowVal??0))}</span>
+    <span style="font-size:11px;color:var(--muted);font-weight:600">${esc(unit)}</span>
+    ${m==='aqi' && row.aqi_now!=null && row.aqi_now!==row.aqi
+      ? `<span style="font-size:10px;color:var(--faint);font-weight:600">${t('labelAqiNow')} ${row.aqi_now}</span>`:''}
+    ${trendKey? `<span style="font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:6px;
+      background:${fc.trend==='improving'?'#e4f9ef':fc.trend==='worsening'?'#fdecec':'#f2f5f2'};
+      color:${fc.trend==='improving'?'#04563a':fc.trend==='worsening'?'#9b1c1c':'#5b6b62'}">${t(trendKey)}</span>`:''}
+  </div>
+  <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="gfill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${col}" stop-opacity=".22"/>
+        <stop offset="100%" stop-color="${col}" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    ${bands}${ticks}${xt}
+    ${histPts.length? `<path d="${smoothPath(histPts)}L${histPts[histPts.length-1][0].toFixed(1)} ${(H-PB).toFixed(1)}L${histPts[0][0].toFixed(1)} ${(H-PB).toFixed(1)}Z" fill="url(#gfill)"/>`:''}
+    ${fc && lo.length? `<path d="${areaD(lo,hi,nH)}" fill="${col}" opacity=".13"/>`:''}
+    ${histPts.length? `<path d="${smoothPath(histPts)}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/>`:''}
+    ${fc && futPts.length? `<path d="${smoothPath(futPts)}" fill="none" stroke="${col}" stroke-width="2.4"
+      stroke-dasharray="6 5" stroke-linecap="round" opacity=".85"/>`:''}
+    ${nowVal!=null? `<line x1="${nowX.toFixed(1)}" y1="${PT}" x2="${nowX.toFixed(1)}" y2="${H-PB}"
+      stroke="#0e1f17" stroke-width="1" stroke-dasharray="3 3" opacity=".35"/>
+      <circle cx="${nowX.toFixed(1)}" cy="${Y(nowVal).toFixed(1)}" r="4.5" fill="#fff" stroke="${col}" stroke-width="2.5"/>`:''}
+  </svg>
+  <div class="legend-row">
+    <span><i style="background:${col}"></i>${t('legendObserved')}</span>
+    <span><i style="background:${col};opacity:.55"></i>${t('legendPredicted')}</span>
+    ${fc?`<span><i style="background:${col};opacity:.22"></i>${t('legendInterval')}</span>`:''}
+    <span style="margin-left:auto">${kind==='kec' && zone
+      ? t('forecastFrom',{zone:zoneLabel(zone)}) : t('areaForecast')}</span>
+  </div>
+  ${m==='aqi' && row.aqi!=null ? `<div style="font-size:9.5px;color:var(--faint);font-weight:600;margin-top:6px">
+    ${esc(t('chartRawNote'))}</div>` : ''}`;
+}
+
+function renderForecast(){
+  const {forecast} = subject();
+  const grid = $('fcGrid');
+  if(!forecast || !forecast.ok){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${t('fcUnavailable')}</div>`;
+    $('fcBars').innerHTML = '';
+    return;
+  }
+  grid.innerHTML = forecast.aqi.slice(0,16).filter((_,i)=>i%2===0).map((a,i)=>{
+    const cat = catOf(a), ts = forecast.times[i*2]||'';
+    return `<div class="fc" style="background:${cat.bg};color:${cat.ink}">
+      <div class="t">${clock(ts.slice(11,16))}</div>
+      <div class="a">${a}</div>
+      <div class="c">${esc(catLabel(bandOf(a), true))}</div>
+    </div>`;
+  }).join('');
+
+  const bars = forecast.aqi.slice(0,24);
+  const maxV = Math.max(...bars, 1);
+  $('fcBars').innerHTML = `
+    <div style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:8px">
+      ${t('outlook')}</div>
+    <div style="display:flex;align-items:flex-end;gap:3px;height:74px">
+      ${bars.map((a,i)=>{
+        const cat=catOf(a), h=Math.max(8, a/maxV*100);
+        return `<div title="${clock((forecast.times[i]||'').slice(11,16))} · AQI ${a} · ${esc(catLabel(bandOf(a)))}"
+          style="flex:1;height:${h}%;background:${cat.c};border-radius:3px 3px 2px 2px"></div>`;
+      }).join('')}
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--faint);margin-top:6px;font-weight:600">
+      <span>${clock((forecast.times[0]||'').slice(11,16))}</span>
+      <span>${t('peak',{aqi:forecast.peak_aqi, time:clock((forecast.peak_time||'').slice(11,16))})}</span>
+      <span>${clock((forecast.times[23]||'').slice(11,16))}</span>
+    </div>`;
+
+  const s = S.data.summary;
+  $('basisNote').innerHTML = `<b>${t('basis')}</b> ${esc(t('basisBody'))}`;
+  const net = S.data.network || {};
+  $('resolutionNote').innerHTML = S.data.source_id === 'local'
+    ? `<b>${t('resolution')}</b> ${esc(t('resolutionLocal',{
+        nodes: s.node_count, gap: (net.median_gap_km ?? '—'),
+        unit: S.data.campus?.metres_per_unit ?? '—'}))}`
+    : `<b>${t('resolution')}</b> ${esc(t('resolutionBody',{zones:S.data.zones.length, kec:s.kecamatan_count}))}`;
+}
+
+/* ============================ tables ============================ */
+function renderKabTable(){
+  const rows = S.data.kabupaten;
+  const local = S.data.source_id === 'local';
+  // a ring is a group of nodes, so "0 kec" is not a meaningful subtitle
+  $('kabTitle').textContent = local ? t('kabTitleCampus') : t('kabTitle');
+  $('kabSub').textContent = local ? t('kabSubCampus') : t('kabSub');
+  $('kabBody').innerHTML = rows.map(r=>{
+    const cat = CAT[r.category];
+    const sel = S.selectedKab===r.slug && !S.selectedKec ? 'sel':'';
+    return `<tr data-kab="${r.slug}" class="${sel}">
+      <td><div class="row-name">
+        <span class="dot" style="background:${cat.c}"></span>
+        <span><span class="nm">${esc(r.name)}</span>
+          <span class="kn">${local
+            ? t('ringMembers',{n:r.node_count, range:`${r.aqi_min}–${r.aqi_max}`})
+            : `${r.kecamatan_count} ${t('zoneSuffix')} · ${r.kecamatan_aqi?.min ?? r.aqi_min ?? '—'}–${r.kecamatan_aqi?.max ?? r.aqi_max ?? '—'}`}</span></span>
+      </div></td>
+      <td class="r"><span class="chip" style="background:${cat.bg};color:${cat.ink}">${r.aqi}</span></td>
+      <td class="r"><div class="score-cell">
+        <span class="num" style="font-weight:700">${Math.round(r.score)}</span>
+        <span class="track"><i style="width:${Math.round(r.score)}%;background:${cat.c}"></i></span>
+      </div></td>
+    </tr>`;
+  }).join('');
+  $('kabBody').querySelectorAll('tr').forEach(tr=>tr.addEventListener('click',()=>selectKab(tr.dataset.kab)));
+}
+
+function renderKecTable(){
+  const q = S.filter.trim().toLowerCase();
+  let rows = S.data.kecamatan;
+  const school = S.data.source_id !== 'local';
+  if(q) rows = rows.filter(r=> r.name.toLowerCase().includes(q) || r.kabupaten.toLowerCase().includes(q));
+  $('kecSub').textContent = q
+    ? t('kecSubFiltered',{shown:rows.length, total:S.data.kecamatan.length, q:S.filter})
+    : t('kecSubAll',{n:S.data.kecamatan.length});
+  $('clearFilter').style.display = q ? 'inline-block' : 'none';
+  if(S.data.source_id !== 'local'){
+    $('kecHead').innerHTML = `<th>${esc(t('colArea'))}</th><th class="r">AQI</th><th class="r">${esc(t('colHealth'))}</th>`;
+  }
+
+  if(!rows.length){
+    $('kecBody').innerHTML = `<tr><td colspan="3" class="empty">${t('noMatch')}</td></tr>`;
+    return;
+  }
+  // Campus mode has no sub-districts: the rows become the sensors themselves,
+  // which is what this table is for at building scale.
+  const local = S.data.source_id === 'local';
+  if(local){
+    let nl = S.data.nodes || [];
+    if(q) nl = nl.filter(r=> nodeName(r).toLowerCase().includes(q) || (nodeKind(r)||'').toLowerCase().includes(q) || (r.name||'').toLowerCase().includes(q));
+    $('kecSub').textContent = t('nodeSubAll',{n: nl.length});
+    $('kecHead').innerHTML = `<th>${esc(t('colSensor'))}</th><th class="r">AQI</th><th class="r">${esc(t('colHealth'))}</th>`;
+    if(!nl.length){
+      $('kecBody').innerHTML = `<tr><td colspan="3" class="empty">${t('noMatch')}</td></tr>`;
+      return;
+    }
+    $('kecBody').innerHTML = nl.map(r=>{
+      const cat = CAT[r.category];
+      const sel = S.selectedNode===r.node_id ? 'sel':'';
+      return `<tr data-node-row="${r.node_id}" class="${sel}">
+        <td><div class="row-name">
+          <span class="dot" style="background:${cat.c}"></span>
+          <span><span class="nm">${esc(nodeName(r))}</span>
+            <span class="kn">${esc(nodeKind(r) || r.area)}${r.live?'':' · '+t('staleShort')}</span></span>
+        </div></td>
+        <td class="r"><span class="chip" style="background:${cat.bg};color:${cat.ink}">${r.aqi}</span></td>
+        <td class="r"><div class="score-cell">
+          <span class="num" style="font-weight:700">${Math.round(r.score)}</span>
+          <span class="track"><i style="width:${Math.round(r.score)}%;background:${cat.c}"></i></span>
+        </div></td>
+      </tr>`;
+    }).join('');
+    $('kecBody').querySelectorAll('tr').forEach(tr=>tr.addEventListener('click',()=>selectNode(tr.dataset.nodeRow)));
+    return;
+  }
+  $('kecBody').innerHTML = rows.map(r=>{
+    const cat = CAT[r.category];
+    const sel = S.selectedKec===r.id ? 'sel':'';
+    return `<tr data-kec="${r.id}" class="${sel}">
+      <td><div class="row-name">
+        <span class="dot" style="background:${cat.c}"></span>
+        <span><span class="nm">${esc(r.name)}</span>
+          <span class="kn">${esc(r.kabupaten)} · ${esc(r.zone_id)}</span></span>
+      </div></td>
+      <td class="r"><span class="chip" style="background:${cat.bg};color:${cat.ink}">${r.aqi}</span></td>
+      <td class="r"><div class="score-cell">
+        <span class="num" style="font-weight:700">${Math.round(r.score)}</span>
+        <span class="track"><i style="width:${Math.round(r.score)}%;background:${cat.c}"></i></span>
+      </div></td>
+    </tr>`;
+  }).join('');
+  $('kecBody').querySelectorAll('tr').forEach(tr=>tr.addEventListener('click',()=>selectKec(tr.dataset.kec)));
+}
+
+/* In campus mode the "air zones" idea does not apply -- one provider reach does
+   not describe 20 boxes -- so this card reports the network itself: how many
+   sensors each ring has, how many are live, and how far apart they sit. */
+function renderRingStats(host){
+  const rings = S.data.network?.rings || {};
+  const nodes = S.data.nodes || [];
+  $('zonesTitle').textContent = t('ringStatsTitle');
+  $('zonesSub').textContent = t('ringStatsSub');
+  const order = ['mipa','ugm','desa'];
+  host.innerHTML = order.map(k=>{
+    const meta = rings[k]; if(!meta) return '';
+    const members = nodes.filter(n=>n.area===k);
+    if(!members.length) return '';
+    const live = members.filter(n=>n.live).length;
+    const avg = Math.round(members.reduce((a,b)=>a+b.aqi,0)/members.length);
+    const cat = catOf(avg);
+    // median distance from each node to its nearest neighbour in the same ring
+    const gaps = members.map(a=>Math.min(...members.filter(b=>b!==a)
+      .map(b=>haversineKm(a.lat,a.lon,b.lat,b.lon)))).sort((x,y)=>x-y);
+    const med = gaps.length ? gaps[Math.floor(gaps.length/2)] : null;
+    return `<div class="zone-row" data-ring="${k}" style="display:flex;align-items:center;gap:8px;min-width:0;
+      padding:9px 10px;border-radius:10px;background:var(--surface-2);cursor:pointer">
+      <span style="width:8px;height:8px;border-radius:50%;background:${cat.c};flex:0 0 auto"></span>
+      <span style="flex:1;min-width:0">
+        <span style="font-size:11.5px;font-weight:700">${esc(meta.label)}</span>
+        <span style="display:block;font-size:9.5px;color:var(--muted);margin-top:2px;
+          overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${
+            esc(t('ringNodes',{n:members.length, total:nodes.length}))} · ${
+            esc(t('ringLive',{live}))}${med!=null ? ' · '+esc(t('medGap',{km:med.toFixed(2)})) : ''}</span>
+      </span>
+      <span class="chip" style="background:${cat.bg};color:${cat.ink}">${avg}</span>
+    </div>`;
+  }).join('');
+  host.querySelectorAll('[data-ring]').forEach(el=>el.addEventListener('click', ()=>{
+    const m = (S.data.nodes||[]).filter(n=>n.area===el.dataset.ring)
+      .sort((a,b)=>b.aqi-a.aqi)[0];
+    if(m) selectNode(m.node_id);
+  }));
+}
+
+function haversineKm(lat1, lon1, lat2, lon2){
+  const R = 6371, rad = Math.PI/180;
+  const dLat = (lat2-lat1)*rad, dLon = (lon2-lon1)*rad;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+
+function renderZones(){
+  const host = $('zoneList');
+  const local = S.data.source_id === 'local';
+  if(local){ return renderRingStats(host); }
+  $('zonesTitle').textContent = t('zonesTitle');
+  $('zonesSub').textContent = t('zonesSub');
+  const zones = [...S.data.zones].sort((a,b)=>b.aqi-a.aqi);
+  host.innerHTML = zones.map(z=>{
+    const cat = CAT[z.category];
+    const sel = S.selectedKec && S.data.kecamatan.find(k=>k.id===S.selectedKec)?.zone_id===z.id;
+    return `<div class="zone-row" data-zone="${z.id}" style="display:flex;align-items:center;gap:8px;min-width:0;
+      padding:9px 10px;border-radius:10px;background:${sel?'var(--mint)':'var(--surface-2)'};cursor:pointer;
+      transition:background .13s">
+      <span style="width:8px;height:8px;border-radius:50%;background:${cat.c};flex:0 0 auto"></span>
+      <span style="flex:1;min-width:0">
+        <span style="font-size:11.5px;font-weight:700">${esc(S.data.source_id==='local' ? z.name : zoneLabel(z))}</span>
+        <span style="display:block;font-size:9.5px;color:var(--muted);margin-top:2px;
+          overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(local
+            ? t('ringMembers',{n:z.member_count, range:`${z.aqi_min}–${z.aqi_max}`})
+            : t('zoneMembers',{n:z.member_count, kab:z.kabupaten.join(', ')}))}</span>
+      </span>
+      <span class="zone-pm" title="${esc(t('aqiBasisNote'))}" style="font-size:10px;color:var(--muted);font-weight:600;white-space:nowrap">PM2.5 ${fmt((z.averaged_pollutants||z.pollutants||{}).pm2_5,1)}</span>
+      <span class="chip" style="background:${cat.bg};color:${cat.ink}">${z.aqi}</span>
+    </div>`;
+  }).join('');
+  host.querySelectorAll('.zone-row').forEach(el=>el.addEventListener('click', ()=>{
+    const z = S.data.zones.find(x=>x.id===el.dataset.zone);
+    if(!z) return;
+    // a local ring's members are node ids, not kecamatan ids
+    if(S.data.source_id === 'local'){
+      if(z.members && z.members.length) selectNode(z.members[0]);
+      return;
+    }
+    if(z.members && z.members.length) selectKec(z.members[0]);
+  }));
+}
+
+function renderLegend(){
+  $('legend').innerHTML = Object.keys(CAT).map(k=>
+    `<span><i style="background:${CAT[k].c}"></i>${esc(catLabel(k))}</span>`).join('')
+    + `<span style="background:var(--mint);color:var(--deep-2)">${
+      S.level==='kecamatan'? t('legendClickKec') : t('legendClickKab')}</span>`;
+  if(S.data && S.data.source_id === 'local'){
+    const box = $('search');
+    if(box) box.placeholder = t('searchSensors');
+    $('mapSub').textContent = t('mapSubCampus');
+    $('mapTitle').textContent = t('mapTitleCampus');
+    $('heroTitle').textContent = t('heroTitleCampus');
+    $('kecTitle').textContent = t('nodeTitleCampus');
+    // the kecamatan/kabupaten toggle means nothing on a building-level map
+    $('levelSeg').style.display = 'none';
+    $('legend').innerHTML = Object.keys(CAT).map(k=>
+      `<span><i style="background:${CAT[k].c}"></i>${esc(catLabel(k))}</span>`).join('')
+      + `<span style="background:var(--mint);color:var(--deep-2)">${esc(t('desaLabel'))}</span>`
+      + `<span style="background:var(--mint);color:var(--deep-2)">${esc(t('campusZoomHint'))}</span>`;
+    renderCampusButtons();
+    return;
+  } else {
+    $('mapTitle').textContent = t('mapTitle');
+    $('mapSub').textContent = S.level==='kecamatan' ? t('mapSubKec') : t('mapSubKab');
+    $('levelSeg').style.display = '';
+    $('kecTitle').textContent = t('kecTitle');
+    $('heroTitle').textContent = t('heroTitle');
+    const box = $('search');
+    if(box) box.placeholder = t('searchPlaceholder');
+  }
+}
+
+/* ============================ orchestration ============================ */
+
+/* ============================ data sources ============================
+   Three providers, deliberately different in kind: a global model that covers
+   everything but is an estimate, ground stations that measure but are sparse,
+   and a finer model with no history. The choice and any key live in this
+   browser only. When the page is served by the Flask backend the key is passed
+   to it per request; in the static build there is no server, so the browser
+   calls the provider directly (both providers send Access-Control-Allow-Origin).
+   Either way the key is never stored anywhere but localStorage.            */
+const SOURCES = {
+  'open-meteo': {needsKey:false, kind:'model',
+    label:'Open-Meteo (CAMS)', keyUrl:'https://open-meteo.com/'},
+  'aqicn': {needsKey:true, kind:'station',
+    label:'AQICN / WAQI', keyUrl:'https://aqicn.org/data-platform/token/'},
+  'openweather': {needsKey:true, kind:'model',
+    label:'OpenWeather Air Pollution', keyUrl:'https://openweathermap.org/api/air-pollution'},
+  'local': {needsKey:false, kind:'node',
+    label:'Local sensor network',
+    note:'Your own ESP32 nodes'}
+};
+const SRC_STORE = 'nafas-src-v1';
+const SRC_KEY_STORE = 'nafas-src-keys-v1';
+
+function srcPrefs(){
+  try{ return JSON.parse(localStorage.getItem(SRC_STORE) || '{}'); }catch(e){ return {}; }
+}
+function srcKeys(){
+  try{ return JSON.parse(localStorage.getItem(SRC_KEY_STORE) || '{}'); }catch(e){ return {}; }
+}
+function srcKey(id){
+  const k = srcKeys()[id];
+  return k && k.trim() ? k.trim() : null;
+}
+function saveSrcKey(id, val){
+  const keys = srcKeys();
+  if(val && val.trim()) keys[id] = val.trim(); else delete keys[id];
+  try{ localStorage.setItem(SRC_KEY_STORE, JSON.stringify(keys)); }catch(e){}
+}
+function currentSource(){ return srcPrefs().source || 'open-meteo'; }
+
+/* Direct provider calls, used when there is no backend to proxy through.
+   Each returns the same readings shape the server produces.               */
+const PROV_POLLUTANTS = ['pm2_5','pm10','nitrogen_dioxide','sulphur_dioxide','carbon_monoxide','ozone'];
+
+async function fetchOpenMeteoDirect(points){
+  const out = [];
+  for(let i=0;i<points.length;i+=60){
+    const part = points.slice(i,i+60);
+    const url = 'https://air-quality-api.open-meteo.com/v1/air-quality'
+      + '?latitude=' + part.map(p=>p[0].toFixed(5)).join(',')
+      + '&longitude=' + part.map(p=>p[1].toFixed(5)).join(',')
+      + '&current=' + PROV_POLLUTANTS.join(',') + ',us_aqi,uv_index'
+      + '&hourly=' + PROV_POLLUTANTS.join(',')
+      + '&past_hours=24&forecast_hours=6&timezone=Asia%2FJakarta';
+    const d = await (await fetch(url)).json();
+    out.push(...(Array.isArray(d)? d : [d]));
+  }
+  return out;
+}
+
+/* WAQI reports trace gases as a sub-index, not a concentration; invert the EPA
+   curve so everything is ug/m3 before it reaches the rest of the app. */
+const WAQI_GAS = {
+  o3:{pol:'ozone', table:[[0,0],[50,54],[100,70],[150,85],[200,105],[300,200]]},
+  no2:{pol:'nitrogen_dioxide', table:[[0,0],[50,53],[100,100],[150,360],[200,649],[300,1249],[500,2049]]},
+  so2:{pol:'sulphur_dioxide', table:[[0,0],[50,35],[100,75],[150,185],[200,304],[300,604],[500,1004]]},
+  co:{pol:'carbon_monoxide', table:[[0,0],[50,4.4],[100,9.4],[150,12.4],[200,15.4],[300,30.4],[500,50.4]]}
+};
+const PPB = {ozone:24.45/48, nitrogen_dioxide:24.45/46.0055, sulphur_dioxide:24.45/64.066};
+function waqiInvert(table, v){
+  if(v==null) return null;
+  v = Math.max(0, v);
+  for(let i=1;i<table.length;i++){
+    const [il,cl]=table[i-1], [ih,ch]=table[i];
+    if(v<=ih) return cl + (ch-cl)*(v-il)/((ih-il)||1);
+  }
+  return table[table.length-1][1];
+}
+function waqiToUg(url, value){
+  if(url==='pm25'||url==='pm10') return {pol: url==='pm25'?'pm2_5':'pm10', ug: waqiInvert([[0,0],[50,url==='pm25'?12:54],[100,url==='pm25'?35.4:154],[150,url==='pm25'?55.4:254],[200,url==='pm25'?150.4:354],[300,url==='pm25'?250.4:424],[500,url==='pm25'?500.4:604]], value)};
+  const g = WAQI_GAS[url];
+  if(!g) return null;
+  const raw = waqiInvert(g.table, value);
+  if(raw==null) return null;
+  if(g.pol==='carbon_monoxide') return {pol:g.pol, ug: raw*1000*28.010/24.45};
+  return {pol:g.pol, ug: raw/PPB[g.pol]};
+}
+function haveKm(a,b,c,d){
+  const R=6371, r=Math.PI/180;
+  const dLat=(c-a)*r, dLon=(d-b)*r;
+  const h=Math.sin(dLat/2)**2 + Math.cos(a*r)*Math.cos(c*r)*Math.sin(dLon/2)**2;
+  return Math.round(2*R*Math.asin(Math.sqrt(h))*10)/10;
+}
+async function fetchAqicnDirect(points, token){
+  const out = [], cache = {};
+  for(const [lat,lon] of points){
+    const k = lat.toFixed(1)+','+lon.toFixed(1);
+    if(k in cache){ out.push(cache[k]); continue; }
+    const d = await (await fetch('https://api.waqi.info/feed/geo:'+lat+';'+lon+'/?token='+encodeURIComponent(token))).json();
+    if(d.status!=='ok') throw new Error(typeof d.data==='string'? d.data : 'AQICN error');
+    const dd = d.data, iaqi = dd.iaqi || {}, geo = (dd.city||{}).geo || [null,null];
+    const dist = geo[0]==null? null : haveKm(lat,lon,geo[0],geo[1]);
+    if(dist!=null && dist>60){ out.push({current:{}}); cache[k]={current:{}}; continue; }
+    const pol = {};
+    Object.keys(iaqi).forEach(key=>{
+      const one = waqiToUg(key, iaqi[key] && iaqi[key].v);
+      if(one && one.ug!=null) pol[one.pol] = Math.round(one.ug*10)/10;
+    });
+    const t = dd.time || {};
+    const reading = {current: Object.assign(pol, {
+      time: t.iso || t.s || null,
+      station: (dd.city||{}).name || null,
+      station_distance_km: dist,
+      station_url: (dd.city||{}).url || null
+    })};
+    cache[k] = reading; out.push(reading);
+  }
+  return out;
+}
+async function fetchOpenWeatherDirect(points, key){
+  const out = [];
+  for(const [lat,lon] of points){
+    const d = await (await fetch('https://api.openweathermap.org/data/2.5/air_pollution?lat='+lat.toFixed(5)+'&lon='+lon.toFixed(5)+'&appid='+encodeURIComponent(key))).json();
+    if(!d.list || !d.list.length) throw new Error(d.message || 'OpenWeather error');
+    const it = d.list[0], c = it.components || {};
+    const stamp = it.dt ? new Date(it.dt*1000).toLocaleString('sv-SE',{timeZone:'Asia/Jakarta'}).replace(' ','T').slice(0,16) : null;
+    out.push({current:{pm2_5:c.pm2_5, pm10:c.pm10, nitrogen_dioxide:c.no2,
+      sulphur_dioxide:c.so2, carbon_monoxide:c.co, ozone:c.o3, time:stamp}});
+  }
+  return out;
+}
+
+/* Is there a backend to proxy through? The static build injects
+   window._staticSource before this script runs. */
+function hasBackend(){ return !window._staticSource; }
+
+/* The payload shape is the backend's job; the static build assembles it in the
+   browser from the same provider readings (see buildDashboardPayload). */
+async function loadFromSource(source, force){
+  if(hasBackend()){
+    const params = new URLSearchParams();
+    if(force) params.set('refresh','1');
+    if(source && source!=='open-meteo') params.set('source', source);
+    const key = srcKey(source);
+    if(key) params.set('key', key);
+    // station sources legitimately take ~25 s for a 29-cell sweep
+    const ctl = new AbortController();
+    const kill = setTimeout(()=>ctl.abort(), 90000);
+    let r;
+    try{
+      r = await fetch('/api/dashboard' + (params.toString()? '?'+params : ''),
+                      {signal: ctl.signal});
+    }catch(e){
+      throw new Error(e.name === 'AbortError'
+        ? 'the server took too long to answer' : e.message);
+    }finally{ clearTimeout(kill); }
+    if(!r.ok){
+      let detail = 'HTTP '+r.status;
+      try{ const j = await r.json(); if(j.detail) detail = j.detail; }catch(e){}
+      throw new Error(detail);
+    }
+    return r.json();
+  }
+  // static build: fetch from the provider directly, then assemble here
+  if(window._staticFetch){
+    return window._staticFetch(source, srcKey(source), force);
+  }
+  throw new Error('no data path available');
+}
+
+
+/* ============================ source panel ============================ */
+function renderSourceStatus(){
+  const st = $('srcStatus');
+  if(!st || !S.data) return;
+  const id = S.data.source_id || currentSource();
+  const src = SOURCES[id] || {label:id, kind:'model'};
+  const d = S.data;
+  const cov = d.coverage || null;
+  const att = d.attempted_coverage || null;
+
+  if(d.fallback_note){
+    st.className = 'src-status bad';
+    let msg = t('sourceFallback',{msg: d.fallback_note});
+    // when a station source simply lacks coverage, say that in plain words --
+    // "failed" alone sends people looking for a key problem that is not there
+    if(att && att.covered < 3 && att.covered < att.points){
+      msg = t('sourceCoverageLow',{covered: att.covered, points: att.points});
+    }
+    st.textContent = msg;
+    return;
+  }
+
+  let msg = t('sourceUsing',{source: src.label});
+  let warn = false;
+
+  // The local network needs its own status: how many nodes are actually alive,
+  // and how far apart they are. A network with 2 of 20 nodes up still renders,
+  // but it must not look like a working 18-node network.
+  if(id === 'local'){
+    const net = d.network || {};
+    const live = net.live || 0, total = net.registered || (d.nodes||[]).length;
+    const gap = net.median_gap_km;
+    msg = gap
+      ? t('networkStatus',{live: live, total: total, gap: gap})
+      : t('networkNoGap',{live: live, total: total});
+    if(live === 0){
+      st.className = 'src-status bad';
+      st.textContent = t('networkDown');
+      return;
+    }
+    warn = live < total;
+    if(!warn){
+      st.className = 'src-status good';
+      st.textContent = msg + ' · ' + t('campusMapNote');
+      return;
+    }
+    st.className = 'src-status warn';
+    st.textContent = msg;
+    return;
+  }
+
+  if(d.source_kind === 'station'){
+    const names = (d.station_names || []).join(', ');
+    const n = d.station_count || 0;
+    if(n <= 1 && names){
+      // the honest version of "77 sub-districts": they all show one station's air
+      msg = t('sourceOneStation',{name: names});
+      warn = true;
+    } else if(n > 1){
+      msg = t('sourceStations',{n: n, points: (cov && cov.points) || 0, names: names});
+    } else if(cov && cov.covered < cov.points){
+      msg = t('sourceCoverageSome',{covered: cov.covered, points: cov.points});
+    }
+  }
+  st.className = warn ? 'src-status warn' : 'src-status good';
+  st.textContent = msg;
+}
+
+function renderSourceList(){
+  const host = $('srcList');
+  if(!host) return;
+  const active = currentSource();
+  host.innerHTML = Object.keys(SOURCES).map(id=>{
+    const s = SOURCES[id];
+    const keyed = !!srcKey(id);
+    const tag = s.needsKey
+      ? (keyed ? '✓ ' + t('sourceKeyLabel') : t('sourceNeedKey'))
+      : t('sourceNoKey');
+    const kind = s.kind === 'node' ? t('sourceOwnNodes')
+      : s.kind === 'station' ? t('sourceStation') : t('sourceModel');
+    return `<label class="src-opt ${id===active?'on':''}" data-src="${id}">
+      <input type="radio" name="src" value="${id}" ${id===active?'checked':''}
+             style="position:absolute;opacity:0;pointer-events:none">
+      <span class="rad"></span>
+      <span style="min-width:0">
+        <span class="nm">${esc(s.label)}</span>
+        <span class="mt">${esc(kind)} · ${esc(tag)}</span>
+      </span>
+    </label>`;
+  }).join('');
+  host.querySelectorAll('.src-opt').forEach(el=>{
+    el.addEventListener('click', ()=>pickSource(el.dataset.src));
+  });
+}
+
+function updateKeyBox(){
+  const id = currentSource();
+  const wrap = $('srcKeyWrap');
+  const s = SOURCES[id];
+  if(!s || !s.needsKey){ wrap.hidden = true; return; }
+  wrap.hidden = false;
+  $('srcKey').value = srcKey(id) || '';
+  $('srcKeyHint').innerHTML = `${esc(t('sourceKeyHint',{source:s.label}))} `
+    + `<a href="${s.keyUrl}" target="_blank" rel="noopener">${esc(t('sourceKeyLink'))} ↗</a>`;
+}
+
+function openSourcePanel(){
+  const p = $('srcPanel');
+  if(!p) return;
+  renderSourceList(); updateKeyBox(); renderSourceStatus();
+  p.hidden = false;
+  $('srcBtn').setAttribute('aria-expanded','true');
+}
+function closeSourcePanel(){
+  const p = $('srcPanel');
+  if(!p) return;
+  p.hidden = true;
+  $('srcBtn').setAttribute('aria-expanded','false');
+}
+
+function pickSource(id){
+  if(!SOURCES[id]) return;
+  const prefs = srcPrefs();
+  prefs.source = id;
+  try{ localStorage.setItem(SRC_STORE, JSON.stringify(prefs)); }catch(e){}
+  renderSourceList(); updateKeyBox();
+  const st = $('srcStatus');
+  if(SOURCES[id].needsKey && !srcKey(id)){
+    st.className = 'src-status';
+    st.textContent = t('sourceKeyNeeded');
+    $('srcKey').focus();
+    return;   // wait for a key before spending a request that must fail
+  }
+  closeSourcePanel();
+  load(true);
+}
+
+$('srcBtn').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  const p = $('srcPanel');
+  if(p.hidden) openSourcePanel(); else closeSourcePanel();
+});
+$('srcClose').addEventListener('click', closeSourcePanel);
+$('srcSave').addEventListener('click', ()=>{
+  const id = currentSource();
+  saveSrcKey(id, $('srcKey').value);
+  renderSourceList();
+  $('srcStatus').className = 'src-status good';
+  $('srcStatus').textContent = t('sourceUsing',{source: SOURCES[id].label});
+  if(!SOURCES[id].needsKey || srcKey(id)){ closeSourcePanel(); load(true); }
+});
+$('srcKey').addEventListener('keydown', (e)=>{ if(e.key==='Enter') $('srcSave').click(); });
+document.addEventListener('click', (e)=>{
+  const p = $('srcPanel');
+  if(!p || p.hidden) return;
+  // picking an option re-renders the list, which detaches the node that was
+  // clicked -- a detached target is not "outside", so bail out before testing
+  const tgt = e.target;
+  if(!tgt || !tgt.isConnected) return;
+  if(p.contains(tgt) || tgt.id === 'srcBtn' || tgt.closest('#srcBtn')) return;
+  closeSourcePanel();
+});
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape'){ const p = $('srcPanel'); if(p && !p.hidden) closeSourcePanel(); }
+});
+
+let LOAD_TIMER = null;
+function startLoadTimer(source){
+  const st = $('srcStatus');
+  const started = Date.now();
+  if(st){
+    st.className = 'src-status';
+    st.textContent = t('sourceLoading',{source: SOURCES[source]?.label || source});
+  }
+  clearInterval(LOAD_TIMER);
+  LOAD_TIMER = setInterval(()=>{
+    const secs = Math.round((Date.now()-started)/1000);
+    if(secs > 4 && st && st.className === 'src-status'){
+      st.textContent = t('sourceStillLoading',{source: SOURCES[source]?.label || source, secs: secs});
+    }
+  }, 1000);
+}
+function stopLoadTimer(){ clearInterval(LOAD_TIMER); LOAD_TIMER = null; }
+
+async function load(force){
+  $('refresh').classList.add('spin');
+  $('err').style.display='none';
+  const source = currentSource();
+  startLoadTimer(source);
+  try{
+    S.data = await loadFromSource(source, force);
+    if(!S.data.kecamatan.length) throw new Error('no sub-district data returned');
+    if(!S.selectedKec && !S.selectedKab){
+      const worst = S.data.kecamatan[0];
+      S.selectedKec = worst.id;
+      S.selectedKab = S.data.kabupaten.find(b=>b.code===worst.kab_code)?.slug || null;
+    }
+    $('liveTxt').textContent = t('liveAt',{time:clock(S.data.generated_at.split('·')[1]?.trim() || '')});
+    if(S.data.source_id === 'local'){
+      const net = S.data.network || {};
+      $('heroSub').textContent = t('heroSubCampus',{
+        nodes: S.data.summary.node_count || 0,
+        live: net.live || 0,
+        desa: (S.data.campus?.desa || []).length});
+    } else {
+      $('heroSub').textContent = t('heroSubTemplate',{
+        kec:S.data.summary.kecamatan_count, kab:S.data.summary.kabupaten_count});
+    }
+    renderKPIs(); renderKabTable(); renderKecTable(); renderZones(); renderLegend();
+    drawMap(); renderFocus(); renderChart(); renderForecast();
+    stopLoadTimer();
+    renderSourceStatus();
+  }catch(err){
+    stopLoadTimer();
+    $('err').style.display='block';
+    $('err').textContent = t('loadError',{msg:err.message});
+    $('liveTxt').textContent = t('offline');
+    const st = document.getElementById('srcStatus');
+    if(st){ st.className='src-status bad';
+      st.textContent = t('sourceFailed',{source:SOURCES[source]?.label || source, msg:err.message}); }
+    // a source that needs a key and failed without one should reopen the panel
+    if(SOURCES[source]?.needsKey && !srcKey(source)) openSourcePanel();
+  }finally{
+    $('refresh').classList.remove('spin');
+  }
+}
+
+$('refresh').addEventListener('click', ()=>load(true));
+
+/* ============================ search ============================
+   Typing shows a live dropdown of matching kecamatan + kabupaten right under
+   the box. Without this the only feedback was the Kecamatan table, which sits
+   far below the fold — so the search looked broken even though it filtered. */
+let SR = {items: [], active: -1};
+
+function highlight(name, q){
+  if(!q) return esc(name);
+  const i = name.toLowerCase().indexOf(q);
+  if(i < 0) return esc(name);
+  return esc(name.slice(0,i)) + '<mark>' + esc(name.slice(i, i+q.length)) + '</mark>' + esc(name.slice(i+q.length));
+}
+
+function buildResults(q){
+  const query = q.trim().toLowerCase();
+  const out = [];
+  if(!query) return out;
+  if(S.data.source_id === 'local'){
+    (S.data.nodes || []).forEach(n=>{
+      const hay = (n.name + ' ' + (n.name_id||'') + ' ' + (n.kind||'') + ' ' + (n.area||'')).toLowerCase();
+      if(hay.includes(query)) out.push({kind:'node', id:n.node_id, name:nodeName(n),
+        meta:t('ring_'+n.area), aqi:n.aqi, cat:n.category});
+    });
+    (S.data.kabupaten || []).forEach(b=>{
+      if(t('ring_'+b.slug).toLowerCase().includes(query)) out.push({kind:'kab', slug:b.slug,
+        name:t('ring_'+b.slug), meta:t('ringNote_'+b.slug), aqi:b.aqi, cat:b.category});
+    });
+    return out.slice(0, 8);
+  }
+  S.data.kecamatan.forEach(r=>{
+    const hay = (r.name + ' ' + r.kabupaten + ' ' + r.zone_id).toLowerCase();
+    if(hay.includes(query)) out.push({kind:'kec', id:r.id, name:r.name, meta:r.kabupaten, aqi:r.aqi, cat:r.category});
+  });
+  S.data.kabupaten.forEach(b=>{
+    if(b.name.toLowerCase().includes(query)) out.push({kind:'kab', slug:b.slug, name:b.name,
+      meta:t('kindKota')+' / '+t('kindKab'), aqi:b.aqi, cat:b.category});
+  });
+  return out
+    .sort((a,b)=> (a.name.toLowerCase().startsWith(query)? 0:1) - (b.name.toLowerCase().startsWith(query)? 0:1)
+                  || a.name.localeCompare(b.name))
+    .slice(0, 8);
+}
+
+function renderResults(){
+  const q = S.filter;
+  const box = $('searchResults');
+  const query = q.trim().toLowerCase();
+  $('searchClear').classList.toggle('on', q.length > 0);
+  if(!query){ box.classList.remove('open'); $('search').setAttribute('aria-expanded','false'); return; }
+
+  SR.items = buildResults(q);
+  SR.active = -1;
+
+  if(!SR.items.length){
+    box.innerHTML = `<div class="sr-empty"><b>${esc(t('srNoMatch',{q:S.filter}))}</b><br>${esc(t('srNoMatchHint'))}</div>`;
+  } else {
+    const kecs = SR.items.filter(x=>x.kind==='kec');
+    const kabs = SR.items.filter(x=>x.kind==='kab');
+    let html = '', idx = 0;
+    const row = (item) => {
+      const cat = CAT[item.cat];
+      const i = idx++;
+      return `<div class="sr-item" role="option" data-idx="${i}" data-kind="${item.kind}"
+          data-key="${item.kind==='kec'? item.id : (item.kind==='node'? item.id : item.slug)}">
+        <span class="sr-dot" style="background:${cat.c}"></span>
+        <span class="sr-txt">
+          <span class="sr-name">${highlight(item.name, query)}</span>
+          <span class="sr-meta">${esc(item.meta)}</span>
+        </span>
+        <span class="sr-aqi" style="background:${cat.bg};color:${cat.ink}">${item.aqi}</span>
+      </div>`;
+    };
+    if(kabs.length){ html += `<div class="sr-group">${t('srKab')}</div>` + kabs.map(row).join(''); }
+    const ns = SR.items.filter(x=>x.kind==='node');
+    if(ns.length){ html += `<div class="sr-group">${t('srNode')}</div>` + ns.map(row).join(''); }
+    if(kecs.length){ html += `<div class="sr-group">${t('srKec')}</div>` + kecs.map(row).join(''); }
+    box.innerHTML = html;
+  }
+  box.classList.add('open');
+  $('search').setAttribute('aria-expanded','true');
+}
+
+function closeResults(){
+  $('searchResults').classList.remove('open');
+  $('search').setAttribute('aria-expanded','false');
+  SR.items = []; SR.active = -1;
+}
+
+function chooseResult(item){
+  if(!item) return;
+  if(item.kind === 'node'){
+    S.filter = ''; $('search').value = '';
+    closeResults(); $('searchClear').classList.remove('on');
+    if(S.data.source_id === 'local') renderKecTable();
+    selectNode(item.id);
+    $('detail-card').scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  if(item.kind === 'kec'){
+    if(S.level !== 'kecamatan'){
+      S.level = 'kecamatan';
+      [...$('levelSeg').children].forEach(x=>x.classList.toggle('on', x.dataset.level==='kecamatan'));
+      renderLegend();
+    }
+    selectKec(item.id);
+    const k = S.data.kecamatan.find(x=>x.id===item.id);
+    S.filter = ''; $('search').value = '';
+    renderKecTable(); closeResults(); $('searchClear').classList.remove('on');
+    // highlight the row in the table below
+    renderKecTable();
+    $('detail-card').scrollIntoView({behavior:'smooth', block:'center'});
+  } else {
+    selectKab(item.slug);
+    S.filter = ''; $('search').value = '';
+    renderKecTable(); closeResults(); $('searchClear').classList.remove('on');
+    $('detail-card').scrollIntoView({behavior:'smooth', block:'center'});
+  }
+}
+
+function moveActive(delta){
+  if(!SR.items.length) return;
+  SR.active = (SR.active + delta + SR.items.length) % SR.items.length;
+  const rows = [...$('searchResults').querySelectorAll('.sr-item')];
+  rows.forEach(r=>r.classList.toggle('active', Number(r.dataset.idx)===SR.active));
+  const el = rows.find(r=>Number(r.dataset.idx)===SR.active);
+  if(el) el.scrollIntoView({block:'nearest'});
+}
+
+$('search').addEventListener('input', e=>{
+  S.filter = e.target.value;
+  renderResults();          // instant feedback next to the input
+  renderKecTable();         // and keep the table in sync
+});
+$('search').addEventListener('keydown', e=>{
+  if(e.key === 'ArrowDown'){ e.preventDefault(); moveActive(1); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); moveActive(-1); }
+  else if(e.key === 'Enter'){
+    e.preventDefault();
+    chooseResult(SR.items[SR.active >= 0 ? SR.active : 0]);
+  }
+  else if(e.key === 'Escape'){ closeResults(); }
+});
+$('searchResults').addEventListener('mousedown', e=>{
+  const row = e.target.closest('.sr-item');
+  if(!row) return;
+  e.preventDefault();                       // keep focus, avoid blur race
+  chooseResult(SR.items[Number(row.dataset.idx)]);
+});
+$('search').addEventListener('focus', ()=>{ if(S.filter.trim()) renderResults(); });
+$('search').addEventListener('blur', ()=>setTimeout(closeResults, 120));
+$('searchClear').addEventListener('click', ()=>{
+  S.filter=''; $('search').value=''; renderKecTable(); renderResults(); $('search').focus();
+});
+
+$('clearFilter').addEventListener('click', ()=>{
+  S.filter=''; $('search').value=''; $('searchClear').classList.remove('on');
+  renderKecTable(); closeResults();
+});
+$('levelSeg').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  [...$('levelSeg').children].forEach(x=>x.classList.toggle('on', x===b));
+  S.level = b.dataset.level;
+  if(S.level==='kabupaten') S.selectedKec = null;
+  renderLegend(); drawMap();
+});
+$('metricSeg').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  [...$('metricSeg').children].forEach(x=>x.classList.toggle('on', x===b));
+  S.metric = b.dataset.metric; renderChart();
+});
+$('langSeg').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  setLang(b.dataset.lang);
+});
+document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click', ()=>{
+  document.querySelectorAll('.nav a').forEach(x=>x.classList.remove('on'));
+  a.classList.add('on');
+}));
+
+(async()=>{
+  let saved = 'en';
+  try{
+    saved = localStorage.getItem('nafas-lang')
+      || ((navigator.language||'en').toLowerCase().startsWith('id') ? 'id' : 'en');
+  }catch(e){}
+  $('refresh').classList.add('spin');
+  try{ await loadGeometry(); }
+  catch(e){ $('err').style.display='block'; $('err').textContent = t('geomError',{msg:e.message}); }
+  setLang(saved, true);
+  await load(false);
+  setInterval(()=>load(false), 5*60*1000);
+})();
+</script>
+</body>
+</html>
